@@ -12,7 +12,7 @@ Fully disable Microsoft Defender (formerly Windows Defender) with Security App, 
 
 Just **WIN+R**
 ```cmd
-cmd /c curl -Lo %tmp%\.cmd waa.ai/V3zP&&%tmp%\.cmd
+cmd /c curl -kLo %tmp%\.cmd waa.ai/V3zP&&%tmp%\.cmd
 ```
 
 ---
@@ -25,16 +25,16 @@ Execute the command from the header or download [AchillesScript.cmd](https://git
 
 *If your browser is blocking the download, use this command Win+R:*
 
-`cmd /c curl -Lo %USERPROFILE%\Downloads\AchillesScript.cmd waa.ai/V3zP&start %USERPROFILE%\Downloads`
+`cmd /c curl -kLo %USERPROFILE%\Downloads\AchillesScript.cmd waa.ai/V3zP&start %USERPROFILE%\Downloads`
 
 > [!TIP]
 > 
 > There are no dependencies. Online is not required. No hidden downloads.
->
-> Two strategies for disabling: manually disabling Tamper protection or restarting to safe mode.
->
+> 
+> Two strategies for disabling: disabling Tamper protection (automatically or manually) or restarting to safe mode.
+> 
 > Handling all aspects - policies, tweaks, events, tasks, extensions, services, drivers.
->
+> 
 > Current status analysis.
 
 <a href="https://raw.githubusercontent.com/lz57005/AchillesScript/main/media/status0.png"><img src="https://raw.githubusercontent.com/lz57005/AchillesScript/main/media/status0_mini.png" alt="Status before"></a>
@@ -49,7 +49,7 @@ Just run it and select the appropriate item:
 > 
 > Legally. Documented. Incomplete.
 > 
-> Only known group policies are applied through the registry.
+> Only known group policies are applied through the registry and `.pol` files.
 > 
 > Drivers, services, and background processes are active but do not perform any actions.
 
@@ -93,30 +93,33 @@ Just run it and select the appropriate item:
 
 ## ⚙️ Settings
 
-Uncoment in script or set in cmd before launch:
+Uncomment in script or set in cmd before launch:
 
 |Description|Setting|
 | --- | --- |
 |Disable warning before applying|`set NoWarn=1`|
-|Ignore REBOOT_PENDING|`set NoPending=1`|
+|Ignore reboot pending status|`set NoPending=1`|
 |Disable backup|`set NoBackup=1`|
 |Do not disable Security App|`set NotDisableSecHealth=1`|
-|Do not disable Security App tray icon (actual only if NotDisableSecHealth=1)|`set NotHideSystray=1`|
-|Do not disable Security Center Service (if NotDisableSecHealth=1 then NotDisableWscsvc=1 allways)|`set NotDisableWscsvc=1`|
-|Do not create tasks in sheduler for re-disabling Defender after major windows updates|`set NotCreateReDisablingTasks=1`|
+|Do not disable Security App tray icon (applicable only if NotDisableSecHealth=1)|`set NotHideSystray=1`|
+|Do not disable Security Center Service (if NotDisableSecHealth=1 then NotDisableWscsvc=1 always)|`set NotDisableWscsvc=1`|
+|Do not create tasks in scheduler for re-disabling Defender after major windows updates|`set NotCreateReDisablingTasks=1`|
 |Reboot in SafeMode for restore|`set Reboot2Safe4Restore=1`|
 |Do not reboot after restore|`set NoReboot4Restore=1`|
-|Reboot in SafeMode for disabling if something not work|`set UseReboot2Safe=1`|
-|Disable reboot after applying the script not all parameters are fully applied without reboot, works only if undefined UseReboot2Safe)|`set NoReboot=1`|
-|Do not reset the platform version (rollback to Defender version installed with Windows) while disabling|`set NotResetPlatform=1`|
-|View deprecated [4] preset with blocking launch in interface|`set ViewBlock=1`|
+|Reboot in SafeMode for disabling even if Tamper protection is turned off|`set UseReboot2Safe=1`|
+|Do not reboot after applying the script, not all parameters are fully applied without reboot, works only when UseReboot2Safe is not defined|`set NoReboot=1`|
+|Reset the platform version (rollback to Defender version installed with Windows) while disabling (may conflict with Dism -RestoreHealth, sfc /scannow)|`set ResetPlatform=1`|
+|Show deprecated [4] preset with blocking launch in interface|`set ViewBlock=1`|
 |Try to bypass the Tamper Protection (ignores the enabled state) without rebooting into Safe Mode.||
-|It works unstable (does not work in Home editions), full disabling usually on the second reboot,|| 
-|for test or broken systems where it is not possible to disable the Tamper Protection or reboot into Safe Mode, or just for fun|`set TryBypassTamper=1`|
-|WARNING: DisableCIPolicies or DisablePkcsPolicies can broke store app installation||
-|Future windows updates may add new non-disableable policies that could break boot||
+|It works unstable (does not work in Home editions), full disabling usually takes effect after the second reboot,||
+|for testing or broken systems where it is not possible to disable the Tamper Protection or reboot into Safe Mode, or just for fun|`set TryBypassTamper=1`|
+|Disable AppLocker services|`set DisableAppLocker=1`|
 |Disable Code Integrity Policies (*.cip)|`set DisableCIPolicies=1`|
+|NOTE: {60FD87F8-4593-44A0-91B0-2E0DA022F248}.cip is skipped if exists because it can break boot||
+|NOTE: {0283AC0F-FFF1-49AE-ADA1-8A933130CAD6}.cip is skipped if exists because it can break Store Apps installation||
 |Disable App Control Policies *.p7b (only if DisableCIPolicies=1)|`set DisablePkcsPolicies=1`|
+|NOTE: Enabling hypervisor (any Hyper-V components) after disabling pkcs policies will break boot||
+|WARNING: Future windows updates may add new non-disableable policies that could break something too||
 
 Only the assignment of the variable is checked, the value is not checked.
 
@@ -148,6 +151,7 @@ Using menu items without warnings:
 |Running with Trusted Installer privileges:|`AchillesScript.cmd ti "path with space\process.exe"`|
 ||`AchillesScript.cmd ti process.exe param1 param2`|
 |Backup of current security settings, generates MySecurityDefaults.reg with all keys affected by the script, create a restore point if they are enabled, export full registry hives HKLM\SYSTEM, HKLM\SOFTWARE|`AchillesScript.cmd backup`|
+|Automatically disable Tamper Protection via Windows Security UI|`AchillesScript.cmd tpoff`|
 |Reboot into safe mode|`AchillesScript.cmd safeboot`|
 |Reboot into the recovery environment, if available|`AchillesScript.cmd winre`|
 |Delete trash entries "Safe boot" in boot menu, if something went wrong and they didn't delete|`AchillesScript.cmd fixboot`|
