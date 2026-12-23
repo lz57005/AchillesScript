@@ -69,7 +69,7 @@ cls
 chcp 65001
 color 0F
 mode 120,30
-set "curver=4.0.0"
+set "curver=4.1.0"
 set "asv=v.%curver%"
 set AS=Achilles
 set "ifdef=if defined"
@@ -164,6 +164,10 @@ set "save=%save%Achilles Backup\"
 echo [1;30mChecking the settings...[0m
 if not exist "%temp%" set "temp=%sys%:"
 if not "%save:~-1%"=="\" set "save=%save%\"
+set "hl=%temp%\hklm.list"
+set "hc=%temp%\hkcu.list"
+set "mp=%temp%\%ASN%machine.txt"
+set "up=%temp%\%ASN%user.txt"
 %rq% %ASR% /v "NotDisableSecHealth" >nul 2>&1&&for /f "tokens=2*" %%a in ('%rq% %ASR% /v "NotDisableSecHealth" 2^>nul') do (set "NotDisableSecHealth=%%b")
 %rq% %ASR% /v "NotHideSystray" >nul 2>&1&&for /f "tokens=2*" %%a in ('%rq% %ASR% /v "NotHideSystray" 2^>nul') do (set "NotHideSystray=%%b")
 %rq% %ASR% /v "NotDisableWscsvc" >nul 2>&1&&for /f "tokens=2*" %%a in ('%rq% %ASR% /v "NotDisableWscsvc" 2^>nul') do (set "NotDisableWscsvc=%%b")
@@ -207,6 +211,30 @@ set "uwpsearch=HKLM\%scl%\Local Settings\%smw%\%cv%\AppModel\PackageRepository\P
 set "regback=%save%Registry Backup"
 set "plist=HKLM\%smw% NT\%cv%\ProfileList"
 set "evt=WINEVT\Channels\Microsoft-Windows-"
+set psc=%powershell% -MTA -NoP -NoL -NonI -EP Bypass
+set d0=/t %dw% /d 0 /f
+set d1=/t %dw% /d 1 /f
+set dbg=/v "Debugger" /t %sz% /d "systray.exe" /f
+set "pdbg=;Debugger;SZ;systray.exe"
+set tiT=/sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f
+set "spmp=%spmwd%\Policy Manager"
+set "smps=%smpm%\Windows%df%erSecurityCenter"
+set "smpd=%smpm%\%df%er"
+set "rtp=Real-Time Protection"
+set "ecs=%smwd%\Features\EcsConfigs"
+set "evc=%smw%\%cv%\%evt%"
+set "appx=%smw%\%cv%\Appx\AppxAllUserStore"
+set "wsc=%spmwd% Security Center"
+set "ntf=%smw%\%cv%\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance"
+set "att=%smw%\%cv%\Policies\Attachments"
+set "ah=%smw%\%cv%\AppHost"
+set "hvci=%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity"
+set "wdeg=%smwd%\%wd% Exploit Guard"
+set "spweg=%spmwd%\%wd% Exploit Guard"
+set "wtds=%smw%\%cv%\WTDS"
+set "shs=%smw% Security Health\State"
+set "pfwd=%sys%:\Program Files\%wd%"
+set "pdwd=%ProgramData%\Microsoft\%wd%\Platform"
 (%rq% "HKCU\Keyboard Layout\Preload" 2>nul|%find% "00000419">nul 2>&1) && (set Lang=%L%)
 (%rq% "HKCU\Control Panel\Desktop" /v PreferredUILanguages 2>nul|%find% "%L%-%L%">nul 2>&1) && (set Lang=%L%)
 ::set Lang=
@@ -221,7 +249,7 @@ goto :AdminOK
 :NeedAdmin
 if "%AdminRestart%"=="1" (%err% "Error! bcdedit is broken or unable to get admin rights using powershell" "Ошибка! bcdedit поломан или невозможно получить права администратора через powershell"&exit)
 %msg% "Requesting Administrator privileges..." "Запрос привилегий администратора..."
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "$q=[char]34;$a='/c set AdminRestart=1&'+$q+$env:Script+$q;if($env:args){$a+=' '+$env:args};Start-Process $env:cmd -ArgumentList $a -Verb RunAs"
+%psc% -c "$q=[char]34;$a='/c set AdminRestart=1&'+$q+$env:Script+$q;if($env:args){$a+=' '+$env:args};Start-Process $env:cmd -ArgumentList $a -Verb RunAs"
 exit
 :AdminOK
 if /i not "%arg1%"=="sac" (
@@ -291,7 +319,7 @@ if "%arg1%"=="winre"  call :WinRE&exit /b
 if "%arg1%"=="sac"    call :SAC&exit /b
 if "%arg1%"=="uwpoff" %ifdef% arg2 (call :BlockUWP "%arg2%"&exit /b)
 if "%arg1%"=="uwpon"  %ifdef% arg2 (call :UnBlockUWP "%arg2%"&exit /b)
-if "%arg1%"=="fixboot" %powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "$cur = $null; if ((bcdedit /enum '{current}' /v | Out-String) -match '\{[a-f0-9-]+\}') { $cur = $Matches[0] }; ((bcdedit /v | Out-String) -split '\r?\n\r?\n' | Where-Object { $_ -match '(?m)^description\s+Safe Mode\s*$' } | ForEach-Object { ([regex]::Match($_, '\{[a-f0-9-]+\}')).Value }) | Where-Object { $_ -and $_ -ne $cur } | ForEach-Object { bcdedit /delete $_ /f >$null 2>&1 }"&%bcdedit% /timeout 30&%bcdedit% /deletevalue {bootmgr} displaybootmenu&exit /b
+if "%arg1%"=="fixboot" %psc% -c "$cur = $null; if ((bcdedit /enum '{current}' /v | Out-String) -match '\{[a-f0-9-]+\}') { $cur = $Matches[0] }; ((bcdedit /v | Out-String) -split '\r?\n\r?\n' | Where-Object { $_ -match '(?m)^description\s+Safe Mode\s*$' } | ForEach-Object { ([regex]::Match($_, '\{[a-f0-9-]+\}')).Value }) | Where-Object { $_ -and $_ -ne $cur } | ForEach-Object { bcdedit /delete $_ /f >$null 2>&1 }"&%bcdedit% /timeout 30&%bcdedit% /deletevalue {bootmgr} displaybootmenu&exit /b
 if "%arg1%"=="tpoff"  cls&call :TpOff&exit /b
 if "%arg1%" neq "" %errn% "Invalid command line arguments %args%" "Недопустимые аргументы командной строки %args%"
 
@@ -337,7 +365,7 @@ cls
 %ifNdef% SAFEBOOT_OPTION %ifdef% Reboot2Safe4Restore call :Reboot2Safe
 call :CheckTrusted||%ifNdef% TiTried (call :SaveState&set "SecondStage=1"&set "TiTried=1"&call :TrustedRun 1&&exit&set "SecondStage="&set "TiTried=")
 call :Restore
-for /f %%A in ("%build%") do if %%A geq 22000 %ra% "HKLM\%smw%\%cv%\RunOnce" /v "RevertPlatform" /t %sz% /d "\"%sys%:\Program Files\%wd%\MpCmdRun.exe\" -RevertPlatform" /f>nul 2>&1
+for /f %%A in ("%build%") do if %%A geq 22000 %ra% "HKLM\%smw%\%cv%\RunOnce" /v "RevertPlatform" /t %sz% /d "\"%pfwd%\MpCmdRun.exe\" -RevertPlatform" /f>nul 2>&1
 %rd% %ASR% /f >nul 2>&1
 call :UnloadUsers
 %ifdef% SAFEBOOT_OPTION call :Reboot2Normal
@@ -354,7 +382,7 @@ call :Header
 echo.
 del /f /q "%temp%\%AS%status.txt">nul 2>&1
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoL -NonI -EP Bypass -c "Write-Host HypervisorPresent $((Get-WmiObject -ClassName Win32_ComputerSystem).HypervisorPresent);$dg=Get-WmiObject -ClassName Win32_DeviceGuard -Namespace root\Microsoft\Windows\DeviceGuard;if($dg){Write-Host VBSStatus $dg.VirtualizationBasedSecurityStatus;Write-Host VBSServices (','+($dg.SecurityServicesRunning -join ',')+ ',')}">"%temp%\%AS%status.txt" 2>&1
+%psc% -c "Write-Host HypervisorPresent $((Get-CimInstance -ClassName Win32_ComputerSystem).HypervisorPresent);$dg=Get-CimInstance -ClassName Win32_DeviceGuard -Namespace root\Microsoft\Windows\DeviceGuard;if($dg){Write-Host VBSStatus $dg.VirtualizationBasedSecurityStatus;Write-Host VBSServices (','+($dg.SecurityServicesRunning -join ',')+ ',')}">"%temp%\%AS%status.txt" 2>&1
 chcp 65001 >nul 2>&1
 call :CheckGuardStatus
 del /f /q "%temp%\%AS%status.txt">nul 2>&1
@@ -605,6 +633,8 @@ if exist "%save%MySecurityDefaults.reg" (%msg% " [1;30m[2] Backup              
 ))
 set DefTamper=
 (%rq% "HKLM\%smwd%\Features" /v "TamperProtection">nul 2>&1)&&((%rq% "HKLM\%smwd%\Features" /v "TamperProtection" 2>nul|%find% "0x4">nul 2>&1)&&set "DefTamper="||set DefTamper=1)||set "DefTamper="
+set "DefUI="
+(%sc% query DefenderUIService 2>nul|%find% "RUNNING">nul 2>&1)&&set "DefUI=1"
 %ifdef% DefTamper (echo  [1;30m[6] -[0m) else (
 	%ifdef% UseReboot2Safe (%msg% " [[33m6[0m] Use reboot to Safe Mode                     [[32mV[0m]" " [[33m6[0m] Использовать перезагрузку в безопасный режим        [[32mV[0m]") else (%msg% " [[33m6[0m] Use reboot to Safe Mode                     [[31mX[0m]" " [[33m6[0m] Использовать перезагрузку в безопасный режим        [[31mX[0m]") 
 )
@@ -614,15 +644,16 @@ set DefTamper=
 )
 %ifNdef% PoliciesOnly (%ifNdef% NotCreateReDisablingTasks (%msg% " [[33m8[0m] Create tasks for re-disabling after updates [[32mV[0m]" " [[33m8[0m] Создать задания для переотключения после обновлений [[32mV[0m]") else (%msg% " [[33m8[0m] Create tasks for re-disabling after updates [[31mX[0m]" " [[33m8[0m] Создать задания для переотключения после обновлений [[31mX[0m]") )
 call :CheckAV||%msg% " [4;1;33mFirst, disable the third-party antivirus manually if it is installed![0m" " [4;1;33mВначале отключите сторонний антивирус вручную, если он установлен![0m"
+%ifdef% DefUI %msg% " [4;1;33mDefenderUI (DefenderUIService) is running! Disable DefenderGuard or exit it first![0m" " [4;1;33mЗапущен DefenderUI (DefenderUIService)! Вначале отключите DefenderGuard или закройте его![0m"
 %ifdef% DefTamper (%msg% " [33mManually disable Tamper protection in setting[0m" " [33mВручную отключите Защиту от подделки в настройках[0m" 
 				   %msg% " [33mfor applying script without restarting into Safe Mode.[0m" " [33mдля применения скрипта без перезагрузки в безопасный режим.[0m" 
 				   %msg% " [[33mS[0m] Open Protection setting" " [[33mS[0m] Открыть настройки защиты"
 				   %msg% " [[33mD[0m] Disable Tamper protection with automation" " [[33mD[0m] Отключить Защиту от подделки автоматически")
 set "DefVBS="&set "DefLsa="&set "DefLsaLock="&set "DefCred="&set "DefCredLock="&set "DefVBSLock="
 set /a LockCount=0
-(%rq% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBS=1||set DefVBS=
+(%rq% "HKLM\%hvci%" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBS=1||set DefVBS=
 (%rq% "HKLM\%sccd%" /v "%el%VirtualizationBasedSecurity" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBS=1
-%ifdef% DefVBS (%rq% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "Locked" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBSLock=1||set DefVBSLock=
+%ifdef% DefVBS (%rq% "HKLM\%hvci%" /v "Locked" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBSLock=1||set DefVBSLock=
 %ifdef% DefVBS (%rq% "HKLM\%sccd%" /v "Locked" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBSLock=1
 %ifdef% DefVBSLock %rq% "HKLM\%smw%\%cv%\RunOnce" /v "NeedRestart">nul 2>&1&&set DefVBSLock=
 (%rq% "HKLM\%scc%\Lsa" /v "RunAsPPLBoot" 2>nul|%find% "0x2">nul 2>&1)&&set DefLsa=1||set DefLsa=
@@ -638,7 +669,7 @@ set DefCredLock=
 	(%rq% "HKLM\%scc%\Lsa" /v "LsaCfgFlags" 2>nul|%find% "0x1">nul 2>&1)&&set DefCredLock=1
 	(%rq% "HKLM\%spm%\Windows\DeviceGuard" /v "LsaCfgFlags" 2>nul|%find% "0x1">nul 2>&1)&&set DefCredLock=1
 	(%rq% "HKLM\%sccd%" /v "Locked" 2>nul|%find% "0x1">nul 2>&1)&&set DefCredLock=1
-	(%rq% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "Locked" 2>nul|%find% "0x1">nul 2>&1)&&set DefCredLock=1
+	(%rq% "HKLM\%hvci%" /v "Locked" 2>nul|%find% "0x1">nul 2>&1)&&set DefCredLock=1
 )
 %ifdef% DefLsaLock set /a LockCount+=1
 %ifdef% DefVBSLock set /a LockCount+=1 
@@ -704,7 +735,7 @@ set "BootArgs=%args%"
 %tk% /im mmc.exe /t /f>nul 2>&1
 set "EventLog="
 for /f "tokens=2*" %%a in ('%rq% "HKLM\%scc%\WMI\Autologger\EventLog-System\{555908d1-a6d7-4695-8e1e-26931d2012f4}" /v "%el%d" 2^>nul') do set "EventLog=%%b"
-if [%EventLog%]==[0x1] %ra% "HKLM\%scc%\WMI\Autologger\EventLog-System\{555908d1-a6d7-4695-8e1e-26931d2012f4}" /v %el%d /t %dw% /d 0 /f>nul 2>&1
+if [%EventLog%]==[0x1] %ra% "HKLM\%scc%\WMI\Autologger\EventLog-System\{555908d1-a6d7-4695-8e1e-26931d2012f4}" /v %el%d %d0%>nul 2>&1
 %ifdef% only goto :SkipService
 echo using System; using System.Diagnostics; using System.ServiceProcess; namespace %ASN%WindowsService{public class %ASN%Service:ServiceBase{public %ASN%Service(){ServiceName = "0%ASN%"; CanStop = true; AutoLog = false;} protected override void OnStart(string[] args){string %ASN% = @"/c "+'\u0022'+@"%sys%:\%ASN%Boot.cmd"+'\u0022'+" service";Process.Start("cmd.exe", %ASN%); this.Stop();}} class Program {static void Main() {ServiceBase.Run(new %ASN%Service());}}}>"%temp%\%ASN%.cs"
 %csc% /out:"%sys%:\%ASN%.exe" "%temp%\%ASN%.cs">nul 2>&1
@@ -740,29 +771,29 @@ for /f "tokens=2 delims={}" %%a in ('%bcdedit% /copy {current} /d "Safe Mode" ^|
 set asrX=
 set asrY=
 set asrZ=
-%rq% "HKLM\%smwd%\%wd% Exploit Guard\ASR\Rules" /v "33ddedf1-c6e0-47cb-833e-de6133960387" >nul 2>&1&&for /f "tokens=2*" %%a in ('%rq% "HKLM\%smwd%\%wd% Exploit Guard\ASR\Rules" /v "33ddedf1-c6e0-47cb-833e-de6133960387" 2^>nul') do (set "asrX=%%b")
-%rq% "HKLM\%spmwd%\%wd% Exploit Guard\ASR\Rules" /v "33ddedf1-c6e0-47cb-833e-de6133960387" >nul 2>&1&&for /f "tokens=2*" %%a in ('%rq% "HKLM\%spmwd%\%wd% Exploit Guard\ASR\Rules" /v "33ddedf1-c6e0-47cb-833e-de6133960387" 2^>nul') do (set "asrY=%%b")
+%rq% "HKLM\%wdeg%\ASR\Rules" /v "33ddedf1-c6e0-47cb-833e-de6133960387" >nul 2>&1&&for /f "tokens=2*" %%a in ('%rq% "HKLM\%wdeg%\ASR\Rules" /v "33ddedf1-c6e0-47cb-833e-de6133960387" 2^>nul') do (set "asrX=%%b")
+%rq% "HKLM\%spweg%\ASR\Rules" /v "33ddedf1-c6e0-47cb-833e-de6133960387" >nul 2>&1&&for /f "tokens=2*" %%a in ('%rq% "HKLM\%spweg%\ASR\Rules" /v "33ddedf1-c6e0-47cb-833e-de6133960387" 2^>nul') do (set "asrY=%%b")
 %ifdef% asrX set "asrX=%asrX:0x=%"
 %ifdef% asrY set "asrY=%asrY:0x=%"
-(%rq% "HKLM\%spmwd%\Policy Manager" /v "ASRRules" 2>nul|%find% "33ddedf1-c6e0-47cb-833e-de6133960387=1">nul 2>&1)&&set asrY=1
+(%rq% "HKLM\%spmp%" /v "ASRRules" 2>nul|%find% "33ddedf1-c6e0-47cb-833e-de6133960387=1">nul 2>&1)&&set asrY=1
 if "%asrX%"=="1" set asrZ=1
 if "%asrY%"=="1" set asrZ=1
 %ifNdef% asrZ goto :SkipASRsafe
 %msg% "Disabling blocking ASR rule..." "Отключение блокирующего ASR правила..."
 call :ApplyPol
-echo %spmwd%\%wd% Exploit Guard\ASR\Rules;33ddedf1-c6e0-47cb-833e-de6133960387;SZ;^0>"%temp%\%ASN%asr.txt"
-echo %smwd%\%wd% Exploit Guard\ASR\Rules;33ddedf1-c6e0-47cb-833e-de6133960387;SZ;^0>>"%temp%\%ASN%asr.txt"
-echo %spmwd%\Policy Manager;ASRRules;SZ;>>"%temp%\%ASN%asr.txt"
+echo %spweg%\ASR\Rules;33ddedf1-c6e0-47cb-833e-de6133960387;SZ;^0>"%temp%\%ASN%asr.txt"
+echo %wdeg%\ASR\Rules;33ddedf1-c6e0-47cb-833e-de6133960387;SZ;^0>>"%temp%\%ASN%asr.txt"
+echo %spmp%;ASRRules;SZ;>>"%temp%\%ASN%asr.txt"
 set PolWork=Add&set "PolIn=%temp%\%ASN%asr.txt"&set "PolOut=%sysdir%GroupPolicy\Machine\Registry.pol"
-chcp 437 >nul 2>&1&%powershell% -MTA -NoP -NoL -NonI -EP Bypass -f "%PolFile%">nul 2>&1&chcp 65001 >nul 2>&1
+chcp 437 >nul 2>&1&%psc% -f "%PolFile%">nul 2>&1&chcp 65001 >nul 2>&1
 "%gpupdate%" /force>nul 2>&1
 set PolWork=Del&set "PolIn=%temp%\%ASN%asr.txt"&set "PolOut=%sysdir%GroupPolicy\Machine\Registry.pol"
-chcp 437 >nul 2>&1&%powershell% -MTA -NoP -NoL -NonI -EP Bypass -f "%PolFile%">nul 2>&1&chcp 65001 >nul 2>&1
+chcp 437 >nul 2>&1&%psc% -f "%PolFile%">nul 2>&1&chcp 65001 >nul 2>&1
 del /f /q "%PolFile%">nul 2>&1
 set "PolFile="
 del /f /q "%temp%\%ASN%asr.txt">nul 2>&1
-if "%asrX%"=="1" (chcp 437 >nul 2>&1&	%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "%sp% -AttackSurfaceReductionRules_Ids 33ddedf1-c6e0-47cb-833e-de6133960387 -AttackSurfaceReductionRules_Actions Disabled">nul 2>&1&chcp 65001 >nul 2>&1)
-%rd% "HKLM\%smwd%\%wd% Exploit Guard\ASR\Rules" /v "33ddedf1-c6e0-47cb-833e-de6133960387" /f >nul 2>&1
+if "%asrX%"=="1" (chcp 437 >nul 2>&1&	%psc% -c "%sp% -AttackSurfaceReductionRules_Ids 33ddedf1-c6e0-47cb-833e-de6133960387 -AttackSurfaceReductionRules_Actions Disabled">nul 2>&1&chcp 65001 >nul 2>&1)
+%rd% "HKLM\%wdeg%\ASR\Rules" /v "33ddedf1-c6e0-47cb-833e-de6133960387" /f >nul 2>&1
 :SkipASRsafe
 %bcdedit% /enum {%guid%}|%find% "safeboot">nul 2>&1&&goto :SafeOK||(%bcdedit% /set {%guid%} bootmenupolicy Legacy>nul 2>&1
 														%bcdedit% /set {%guid%} hypervisorlaunchtype off>nul 2>&1
@@ -788,7 +819,7 @@ echo bcdedit /timeout "%boottimeout%" >>"%sys%:\%ASN%Boot.cmd"
 %ifdef% displaybootmenu echo bcdedit /set {bootmgr} displaybootmenu %displaybootmenu% >>"%sys%:\%ASN%Boot.cmd"
 %ifNdef% displaybootmenu echo bcdedit /deletevalue {bootmgr} displaybootmenu >>"%sys%:\%ASN%Boot.cmd"
 %ifdef% default echo bcdedit /default %default% >>"%sys%:\%ASN%Boot.cmd"
-echo bcdedit /delete {%guid%} /f^|^|%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "$GUID = ((bcdedit /v | Out-String) -split '\r?\n\r?\n' | Where-Object { $_ -match 'description\s+safe mode' } | ForEach-Object { ([regex]::Match($_, '{[a-f0-9-]+}')).Value }); $GUID | Where-Object { $_ } | ForEach-Object { bcdedit /delete $_ /f }">>"%sys%:\%ASN%Boot.cmd"
+echo bcdedit /delete {%guid%} /f^|^|%psc% -c "$GUID = ((bcdedit /v | Out-String) -split '\r?\n\r?\n' | Where-Object { $_ -match 'description\s+safe mode' } | ForEach-Object { ([regex]::Match($_, '{[a-f0-9-]+}')).Value }); $GUID | Where-Object { $_ } | ForEach-Object { bcdedit /delete $_ /f }">>"%sys%:\%ASN%Boot.cmd"
 echo reg delete "HKLM\%scs%\0%ASN%" /f>>"%sys%:\%ASN%Boot.cmd"
 echo reg delete "HKLM\%scc%\SafeBoot\Minimal\0%ASN%" /f>>"%sys%:\%ASN%Boot.cmd"
 (%rq% "HKLM\%scc%\SafeBoot\Minimal\Win%df%">nul 2>&1)&&(
@@ -797,7 +828,7 @@ echo reg delete "HKLM\%scc%\SafeBoot\Minimal\0%ASN%" /f>>"%sys%:\%ASN%Boot.cmd"
 	%ifdef% only echo reg copy "HKLM\%scc%\SafeBoot\Minimal\Win%df%_off" "HKLM\%scc%\SafeBoot\Minimal\Win%df%" /s /f>>"%sys%:\%ASN%Boot.cmd"
 	%ifdef% only echo reg delete "HKLM\%scc%\SafeBoot\Minimal\Win%df%_off" /f>>"%sys%:\%ASN%Boot.cmd"
 )
-if [%EventLog%]==[0x1] echo reg add "HKLM\%scc%\WMI\Autologger\EventLog-System\{555908d1-a6d7-4695-8e1e-26931d2012f4}" /v %el%d /t %dw% /d 1 /f >>"%sys%:\%ASN%Boot.cmd"
+if [%EventLog%]==[0x1] echo reg add "HKLM\%scc%\WMI\Autologger\EventLog-System\{555908d1-a6d7-4695-8e1e-26931d2012f4}" /v %el%d %d1% >>"%sys%:\%ASN%Boot.cmd"
 %ifdef% only goto :SkipWaitCmd
 echo ^@echo off>>"%sys%:\%ASN%Wait.cmd"
 echo chcp 65001 ^>nul>>"%sys%:\%ASN%Wait.cmd"
@@ -871,7 +902,7 @@ del /f /q "%sys%:\%ASN%Boot.cmd">nul 2>&1
 %ifdef% guid %bcdedit% /delete {%guid%} /f>nul 2>&1
 %bcdedit% /timeout "%boottimeout%">nul 2>&1
 %ifdef% displaybootmenu (%bcdedit% /set {bootmgr} displaybootmenu %displaybootmenu%>nul 2>&1) else (%bcdedit% /deletevalue {bootmgr} displaybootmenu>nul 2>&1)
-if [%EventLog%]==[0x1] %ra% "HKLM\%scc%\WMI\Autologger\EventLog-System\{555908d1-a6d7-4695-8e1e-26931d2012f4}" /v %el%d /t %dw% /d 1 /f>nul 2>&1
+if [%EventLog%]==[0x1] %ra% "HKLM\%scc%\WMI\Autologger\EventLog-System\{555908d1-a6d7-4695-8e1e-26931d2012f4}" /v %el%d %d1%>nul 2>&1
 %err% "Error enabling reboot in safe mode" "Ошибка включения перезагрузки в безопасный режим"
 exit
 
@@ -929,7 +960,7 @@ exit
 set "TIFile=%temp%\%ASN%TI.ps1"
 del /f /q "%TIFile%">nul 2>&1
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "$null|Out-File -FilePath $env:TIFile -Encoding UTF8">nul 2>&1
+%psc% -c "$null|Out-File -FilePath $env:TIFile -Encoding UTF8">nul 2>&1
 chcp 65001 >nul 2>&1
 if "%~1"=="" echo $AppFullPath=($env:runasti+'').TrimStart()>>"%TIFile%"
 if "%~1"=="1" (echo $AppFullPath='' + [char]34 + $env:Script + [char]34 + ' ' + $env:args>>"%TIFile%"&echo $RequireTI=$true>>"%TIFile%") else (echo $RequireTI=$false>>"%TIFile%")
@@ -956,7 +987,7 @@ echo Add-Type -TypeDefinition $GetTokenAPI -Language CSharp -ErrorAction Stop -C
 echo $StructOut=[WinAPI.ProcessConfig]::Run($AppFullPath,$RequireTI)>>"%TIFile%"
 echo exit $StructOut.ExitCode>>"%TIFile%"
 chcp 437 >nul 2>&1
-start "" /wait %powershell% -MTA -NoP -NoL -NonI -EP Bypass -f "%TIFile%"
+start "" /wait %psc% -f "%TIFile%"
 set "trusted=%errorlevel%"
 chcp 65001 >nul 2>&1
 set runasti=
@@ -968,7 +999,7 @@ exit /b %trusted%
 if exist "%save%MySecurityDefaults.reg" goto :EndBackup
 %msg% "Creating a recovery point if recovery is enabled..." "Создание точки восстановления, если восстановление включено..."
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "try { Checkpoint-Computer -Description '%AS% Script Backup %date% %time%' -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop -WarningAction Stop } catch { exit 1 }"
+%psc% -c "try { Checkpoint-Computer -Description '%AS% Script Backup %date% %time%' -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop -WarningAction Stop } catch { exit 1 }"
 set restorepoint=%errorlevel%
 chcp 65001 >nul 2>&1
 if "%restorepoint%"=="0" (echo OK) else (%msg% "Skip" "Пропуск")
@@ -988,8 +1019,8 @@ echo "%save%MySecurityDefaults.reg"
 :EndBackup
 del /f/q "%temp%\hkcu.txt">nul 2>&1
 del /f/q "%temp%\hklm.txt">nul 2>&1
-del /f /q "%temp%\hkcu.list">nul 2>&1
-del /f /q "%temp%\hklm.list">nul 2>&1
+del /f /q "%hc%">nul 2>&1
+del /f /q "%hl%">nul 2>&1
 exit /b
 
 :RegSave
@@ -1008,7 +1039,7 @@ exit /b
 set "out=%temp%\%ASN%Backup.ps1"
 del /f /q "%out%">nul 2>&1
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "$null|Out-File -FilePath $env:out -Encoding UTF8">nul 2>&1
+%psc% -c "$null|Out-File -FilePath $env:out -Encoding UTF8">nul 2>&1
 chcp 65001 >nul 2>&1
 echo $I="%temp%\%~1">>"%out%"
 echo $F="%temp%\%~2">>"%out%"
@@ -1067,7 +1098,7 @@ echo }>>"%out%"
 echo $enc = if($F -eq "%temp%\hklm.txt" -and [System.IO.File]::Exists("%temp%\hkcu.txt")){ New-Object System.Text.UnicodeEncoding($false,$false) } else { [System.Text.Encoding]::Unicode }>>"%out%"
 echo [System.IO.File]::WriteAllText($F, $O.ToString(), $enc)>>"%out%"
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -f "%out%">nul 2>&1
+%psc% -f "%out%">nul 2>&1
 chcp 65001 >nul 2>&1
 del /f /q "%out%">nul 2>&1
 exit /b
@@ -1108,550 +1139,655 @@ call :Header
 exit /b
 
 :HKCU_List
-del /f/q "%temp%\hkcu.list">nul 2>&1
-echo HKCU:\%smw% Security Health\State,AppAndBrowser_Edge%ss%Off>"%temp%\hkcu.list"
-echo HKCU:\%smw% Security Health\State,AppAndBrowser_Pua%ss%Off>>"%temp%\hkcu.list"
-echo HKCU:\%smw% Security Health\State,AppAndBrowser_StoreApps%ss%Off>>"%temp%\hkcu.list"
-echo HKCU:\%smw%\%cv%\AppHost,%el%WebContentEvaluation>>"%temp%\hkcu.list"
-echo HKCU:\%smw%\%cv%\AppHost,PreventOverride>>"%temp%\hkcu.list"
-echo HKCU:\%smw%\%cv%\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance,%el%d>>"%temp%\hkcu.list"
-echo HKCU:\%smw%\%cv%\Policies\Attachments,SaveZoneInformation>>"%temp%\hkcu.list"
-echo HKCU:\%smw%\%cv%\Policies\Attachments,HideZoneInfoOnProperties>>"%temp%\hkcu.list"
-echo HKCU:\%smw%\%cv%\Policies\Attachments,ScanWithAntiVirus>>"%temp%\hkcu.list"
-echo HKCU:\%smw%\%cv%\Policies\Associations,DefaultFileTypeRisk>>"%temp%\hkcu.list"
-echo HKCU:\%spm%\Edge,PreventOverride>>"%temp%\hkcu.list"
-echo HKCU:\%spm%\Edge,%ss%%el%d>>"%temp%\hkcu.list"
-echo HKCU:\%spm%\Edge,%ss%Pua%el%d>>"%temp%\hkcu.list"
-echo HKCU:\Software\Microsoft\Edge\%ss%%el%d>>"%temp%\hkcu.list"
-echo HKCU:\Software\Microsoft\Edge\%ss%Pua%el%d>>"%temp%\hkcu.list"
-echo HKCU:\%spm%\Windows\%cv%\Internet Settings\Zones\3,180F>>"%temp%\hkcu.list"
-echo HKCU:\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3,180F>>"%temp%\hkcu.list"
+del /f/q "%hc%">nul 2>&1
+echo HKCU:\%shs%,AppAndBrowser_Edge%ss%Off>"%hc%"
+echo HKCU:\%shs%,AppAndBrowser_Pua%ss%Off>>"%hc%"
+echo HKCU:\%shs%,AppAndBrowser_StoreApps%ss%Off>>"%hc%"
+echo HKCU:\%ah%,%el%WebContentEvaluation>>"%hc%"
+echo HKCU:\%ah%,PreventOverride>>"%hc%"
+echo HKCU:\%ntf%,%el%d>>"%hc%"
+echo HKCU:\%att%,SaveZoneInformation>>"%hc%"
+echo HKCU:\%att%,HideZoneInfoOnProperties>>"%hc%"
+echo HKCU:\%att%,ScanWithAntiVirus>>"%hc%"
+echo HKCU:\%smw%\%cv%\Policies\Associations,DefaultFileTypeRisk>>"%hc%"
+echo HKCU:\%spm%\Edge,PreventOverride>>"%hc%"
+echo HKCU:\%spm%\Edge,%ss%%el%d>>"%hc%"
+echo HKCU:\%spm%\Edge,%ss%Pua%el%d>>"%hc%"
+echo HKCU:\Software\Microsoft\Edge\%ss%%el%d>>"%hc%"
+echo HKCU:\Software\Microsoft\Edge\%ss%Pua%el%d>>"%hc%"
+echo HKCU:\%spm%\Windows\%cv%\Internet Settings\Zones\3,180F>>"%hc%"
+echo HKCU:\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3,180F>>"%hc%"
 for /f "tokens=7 delims=\" %%a in ('%rq% "%plist%" 2^>nul ^| %findstr% /R /C:"S-1-5-21-" /C:"S-1-12-1-" ^| %findstr% /I /R /V "\.bak$"') do (
-	echo HKU:\%%a\%smw% Security Health\State,AppAndBrowser_Edge%ss%Off>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%smw% Security Health\State,AppAndBrowser_Pua%ss%Off>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%smw% Security Health\State,AppAndBrowser_StoreApps%ss%Off>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%smw%\%cv%\AppHost,%el%WebContentEvaluation>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%smw%\%cv%\AppHost,PreventOverride>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%smw%\%cv%\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance,%el%d>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%smw%\%cv%\Policies\Attachments,SaveZoneInformation>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%smw%\%cv%\Policies\Attachments,HideZoneInfoOnProperties>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%smw%\%cv%\Policies\Attachments,ScanWithAntiVirus>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%smw%\%cv%\Policies\Associations,DefaultFileTypeRisk>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%spm%\Edge,PreventOverride>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%spm%\Edge,%ss%%el%d>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%spm%\Edge,%ss%Pua%el%d>>"%temp%\hkcu.list"
-	echo HKU:\%%a\Software\Microsoft\Edge\%ss%%el%d>>"%temp%\hkcu.list"
-	echo HKU:\%%a\Software\Microsoft\Edge\%ss%Pua%el%d>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%spm%\Windows\%cv%\Internet Settings\Zones\3,180F>>"%temp%\hkcu.list"
-	echo HKU:\%%a\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3,180F>>"%temp%\hkcu.list"
+	echo HKU:\%%a\%shs%,AppAndBrowser_Edge%ss%Off>>"%hc%"
+	echo HKU:\%%a\%shs%,AppAndBrowser_Pua%ss%Off>>"%hc%"
+	echo HKU:\%%a\%shs%,AppAndBrowser_StoreApps%ss%Off>>"%hc%"
+	echo HKU:\%%a\%ah%,%el%WebContentEvaluation>>"%hc%"
+	echo HKU:\%%a\%ah%,PreventOverride>>"%hc%"
+	echo HKU:\%%a\%ntf%,%el%d>>"%hc%"
+	echo HKU:\%%a\%att%,SaveZoneInformation>>"%hc%"
+	echo HKU:\%%a\%att%,HideZoneInfoOnProperties>>"%hc%"
+	echo HKU:\%%a\%att%,ScanWithAntiVirus>>"%hc%"
+	echo HKU:\%%a\%smw%\%cv%\Policies\Associations,DefaultFileTypeRisk>>"%hc%"
+	echo HKU:\%%a\%spm%\Edge,PreventOverride>>"%hc%"
+	echo HKU:\%%a\%spm%\Edge,%ss%%el%d>>"%hc%"
+	echo HKU:\%%a\%spm%\Edge,%ss%Pua%el%d>>"%hc%"
+	echo HKU:\%%a\Software\Microsoft\Edge\%ss%%el%d>>"%hc%"
+	echo HKU:\%%a\Software\Microsoft\Edge\%ss%Pua%el%d>>"%hc%"
+	echo HKU:\%%a\%spm%\Windows\%cv%\Internet Settings\Zones\3,180F>>"%hc%"
+	echo HKU:\%%a\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3,180F>>"%hc%"
+)
+%rq% "HKU\DefaultUser">nul 2>&1 && (
+	echo HKU:\DefaultUser\%shs%,AppAndBrowser_Edge%ss%Off>>"%hc%"
+	echo HKU:\DefaultUser\%shs%,AppAndBrowser_Pua%ss%Off>>"%hc%"
+	echo HKU:\DefaultUser\%shs%,AppAndBrowser_StoreApps%ss%Off>>"%hc%"
+	echo HKU:\DefaultUser\%ah%,%el%WebContentEvaluation>>"%hc%"
+	echo HKU:\DefaultUser\%ah%,PreventOverride>>"%hc%"
+	echo HKU:\DefaultUser\%ntf%,%el%d>>"%hc%"
+	echo HKU:\DefaultUser\%att%,SaveZoneInformation>>"%hc%"
+	echo HKU:\DefaultUser\%att%,HideZoneInfoOnProperties>>"%hc%"
+	echo HKU:\DefaultUser\%att%,ScanWithAntiVirus>>"%hc%"
+	echo HKU:\DefaultUser\%smw%\%cv%\Policies\Associations,DefaultFileTypeRisk>>"%hc%"
+	echo HKU:\DefaultUser\%spm%\Edge,PreventOverride>>"%hc%"
+	echo HKU:\DefaultUser\%spm%\Edge,%ss%%el%d>>"%hc%"
+	echo HKU:\DefaultUser\%spm%\Edge,%ss%Pua%el%d>>"%hc%"
+	echo HKU:\DefaultUser\Software\Microsoft\Edge\%ss%%el%d>>"%hc%"
+	echo HKU:\DefaultUser\Software\Microsoft\Edge\%ss%Pua%el%d>>"%hc%"
+	echo HKU:\DefaultUser\%spm%\Windows\%cv%\Internet Settings\Zones\3,180F>>"%hc%"
+	echo HKU:\DefaultUser\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3,180F>>"%hc%"
 )
 call :ListUWP sechealth
 call :ListUWP chxapp
 exit /b
 
 :HKLM_List
-del /f/q "%temp%\hklm.list">nul 2>&1
-echo HKLM:\%scc%\CI\Policy>>"%temp%\hklm.list"
-echo HKLM:\%scc%\CI\Config>>"%temp%\hklm.list"
-echo HKLM:\%scc%\CI\State>>"%temp%\hklm.list"
-echo HKLM:\%scc%\Lsa,LsaCfgFlags>>"%temp%\hklm.list"
-echo HKLM:\%scc%\Lsa,RunAsPPL>>"%temp%\hklm.list"
-echo HKLM:\%scc%\Lsa,RunAsPPLBoot>>"%temp%\hklm.list"
-echo HKLM:\%scc%\SafeBoot\Minimal\Win%df%>>"%temp%\hklm.list"
-echo HKLM:\%scc%\SafeBoot\Minimal\Win%df%_off>>"%temp%\hklm.list"
-echo HKLM:\%scc%\Ubpm,CriticalMaintenance_%df%erCleanup>>"%temp%\hklm.list"
-echo HKLM:\%scc%\Ubpm,CriticalMaintenance_%df%erVerification>>"%temp%\hklm.list"
-echo HKLM:\%scc%\WMI\Autologger\%df%erApiLogger,Start>>"%temp%\hklm.list"
-echo HKLM:\%scc%\WMI\Autologger\%df%erAuditLogger,Start>>"%temp%\hklm.list"
-echo HKLM:\%sccd%\Capabilities>>"%temp%\hklm.list"
-echo HKLM:\%sccd%\Scenarios\KernelShadowStacks,AuditMode%el%d>>"%temp%\hklm.list"
-echo HKLM:\%sccd%\Scenarios\KernelShadowStacks,%el%d>>"%temp%\hklm.list"
-echo HKLM:\%sccd%\Scenarios\KernelShadowStacks,Was%el%dBy>>"%temp%\hklm.list"
-echo HKLM:\%sccd%\Scenarios\KeyGuard\Status>>"%temp%\hklm.list"
-echo HKLM:\%sccd%\Scenarios\SystemGuard>>"%temp%\hklm.list"
-echo HKLM:\%sccd%\Scenarios\HypervisorEnforcedPagingTranslation>>"%temp%\hklm.list"
-echo HKLM:\%scl%\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}>>"%temp%\hklm.list"
-echo HKLM:\%scl%\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}\InProcServer32>>"%temp%\hklm.list"
-echo HKLM:\%scl%\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}\LocalServer32>>"%temp%\hklm.list"
-echo HKLM:\%scl%\exefile\shell\open,No%ss%>>"%temp%\hklm.list"
-echo HKLM:\%scl%\exefile\shell\runas,No%ss%>>"%temp%\hklm.list"
-echo HKLM:\%scl%\exefile\shell\runasuser,No%ss%>>"%temp%\hklm.list"
-echo HKLM:\SOFTWARE\WOW6432Node\Classes\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}>>"%temp%\hklm.list"
-echo HKLM:\SOFTWARE\WOW6432Node\Classes\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}\InProcServer32>>"%temp%\hklm.list"
-echo HKLM:\SOFTWARE\WOW6432Node\Classes\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}\LocalServer32>>"%temp%\hklm.list"
-echo HKLM:\%scs%\AppID,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\AppID,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\AppIDSvc,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\AppIDSvc,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\applockerfltr,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\applockerfltr,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\KslD,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\KslD,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\MDCoreSvc,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\MDCoreSvc,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\MsSecCore,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\MsSecCore,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\MsSecFlt,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\MsSecFlt,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\MsSecWfp,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\MsSecWfp,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SecurityHealthService,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SecurityHealthService,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\Sense,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\Sense,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SgrmAgent,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SgrmAgent,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SgrmBroker,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SgrmBroker,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdBoot,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdBoot,Group>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdBoot,ImagePath>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdBoot,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdDevFlt,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdDevFlt,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdFilter,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdFilter,ImagePath>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdFilter,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdFilter\Instances\WdFilter Instance,Altitude>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdNisDrv,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdNisDrv,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdAiNisDrv,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdAiNisDrv,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdNisSvc,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\WdNisSvc,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\webthreatdefsvc,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\webthreatdefsvc,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\webthreatdefusersvc,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\webthreatdefusersvc,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\Win%df%,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\Win%df%,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\wscsvc,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\wscsvc,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\wtd,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\wtd,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\wesp,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\wesp,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%scs%\wespelam,Start>>"%temp%\hklm.list"
-echo HKLM:\%scs%\wespelam,DependOnService>>"%temp%\hklm.list"
-echo HKLM:\%smw% NT\%cv%\Svchost,WebThreatDefense>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,WebThreatDefSvc_Allow_In>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,WebThreatDefSvc_Allow_Out>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,WebThreatDefSvc_Block_In>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,WebThreatDefSvc_Block_Out>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,Windows%df%er-1>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,Windows%df%er-2>>"%temp%\hklm.list"
-echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,Windows%df%er-3>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\AppHost,%el%WebContentEvaluation>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\Explorer,%ss%%el%d>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\Explorer,Aic%el%d>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\Explorer\StartupApproved\Run,SecurityHealth>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance,%el%d>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\Policies\Explorer,SettingsPageVisibility>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\Policies\System\Audit,ProcessCreationIncludeCmdLine_%el%d>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\Run,SecurityHealth>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\Run\Autoruns%dl%d,SecurityHealth>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\Shell Extensions\Approved,{09A47860-11B0-4DA5-AFA5-26D86198A780}>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\Shell Extensions\Blocked,{09A47860-11B0-4DA5-AFA5-26D86198A780}>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\WTDS\Components>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\WTDS\FeatureFlags>>"%temp%\hklm.list"
-echo HKLM:\%smw%\Edge,%ss%%el%d>>"%temp%\hklm.list"
-echo HKLM:\%smw%\Edge,PreventOverride>>"%temp%\hklm.list"
-echo HKLM:\SOFTWARE\Microsoft\MicrosoftEdge\PhishingFilter,%el%dV9>>"%temp%\hklm.list"
-echo HKLM:\SOFTWARE\Microsoft\MicrosoftEdge\PhishingFilter,PreventOverrideAppRepUnknown>>"%temp%\hklm.list"
-echo HKLM:\SOFTWARE\Microsoft\MicrosoftEdge\PhishingFilter>>"%temp%\hklm.list"
-echo HKLM:\%smw%\MRT,DontOfferThroughWUAU>>"%temp%\hklm.list"
-echo HKLM:\%smw%\MRT,DontReportInfectionInformation>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\%df%erbootstrapper.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\%ss%.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\ConfigSecurityPolicy.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\DlpUserAgent.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\LSASS.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\Mp%df%erCoreService.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\mpam-d.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\mpam-fe.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\mpam-fe_bd.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\mpas-d.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\mpas-fe.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\mpas-fe_bd.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\mpav-d.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\mpav-fe.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\mpav-fe_bd.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\UpdatePlatform.amd64fre.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\MpCmdRun.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\MpCopyAccelerator.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\MpDlpCmd.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\MpDlpService.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\mpextms.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\MpSigStub.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\MRT.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\MsMpEng.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\MsMpEngCP.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\MsSense.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\NisSrv.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\OfflineScannerShell.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SecureKernel.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SecurityHealthHost.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SecurityHealthService.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SecurityHealthSystray.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SenseAP.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SenseAPToast.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SenseCM.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SenseGPParser.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SenseIdentity.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SenseImdsCollector.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SenseIR.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SenseNdr.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SenseSampleUploader.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SenseTVM.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SenseCE.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwci%\SgrmBroker.exe>>"%temp%\hklm.list"
-echo HKLM:\%smwd% Security Center\Device security,UILockdown>>"%temp%\hklm.list"
-echo HKLM:\%smwd% Security Center\Notifications,%dl%EnhancedNotifications>>"%temp%\hklm.list"
-echo HKLM:\%smwd% Security Center\Virus and threat protection,FilesBlockedNotification%dl%d>>"%temp%\hklm.list"
-echo HKLM:\%smwd% Security Center\Virus and threat protection,NoActionNotification%dl%d>>"%temp%\hklm.list"
-echo HKLM:\%smwd% Security Center\Virus and threat protection,SummaryNotification%dl%d>>"%temp%\hklm.list"
-echo HKLM:\%smwd%,%dl%AntiSpyware>>"%temp%\hklm.list"
-echo HKLM:\%smwd%,%dl%AntiVirus>>"%temp%\hklm.list"
-echo HKLM:\%smwd%,HybridMode%el%d>>"%temp%\hklm.list"
-echo HKLM:\%smwd%,IsServiceRunning>>"%temp%\hklm.list"
-echo HKLM:\%smwd%,ProductStatus>>"%temp%\hklm.list"
-echo HKLM:\%smwd%,ProductType>>"%temp%\hklm.list"
-echo HKLM:\%smwd%,PUAProtection>>"%temp%\hklm.list"
-echo HKLM:\%smwd%,SmartLockerMode>>"%temp%\hklm.list"
-echo HKLM:\%smwd%,VerifiedAndReputableTrustMode%el%d>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\%wd% Exploit Guard\ASR,%el%ASRConsumers>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\%wd% Exploit Guard\ASR\Rules>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\%wd% Exploit Guard\Controlled Folder Access,%el%ControlledFolderAccess>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\%wd% Exploit Guard\Network Protection,%el%NetworkProtection>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\CoreService,%dl%CoreService1DSTelemetry>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\CoreService,%dl%CoreServiceECSIntegration>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\CoreService,Md%dl%ResController>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\CoreService,Md%el%CoreSvcRemediation>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Device Control,WddState>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features,%el%CACS>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features,%el%WdAiNiDrv>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features,Protection>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features,TamperProtection>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features,TamperProtectionSource>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features,MpPlatformKillbitsFromEngine>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features,MpCapability>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,%el%AdsSymlinkMitigation_MpRamp>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,%el%BmProcessInfoMetastoreMaintenance_MpRamp>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,%el%CIWorkaroundOnCFA%el%d_MpRamp>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,Md%dl%ResController>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,Mp%dl%PropBagNotification>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,Mp%dl%ResourceMonitoring>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,Mp%el%NoMetaStoreProcessInfoContainer>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,Mp%el%PurgeHipsCache>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,MpFC_AdvertiseLogonMinutesFeature>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,MpFC_%el%CommonMetricsEvents>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,MpFC_%el%ImpersonationOnNetworkResourceScan>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,MpFC_%el%PersistedScanV2>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,MpFC_Kernel_%el%FolderGuardOnPostCreate>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,MpFC_Kernel_SystemIoRequestWorkOnBehalfOf>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,MpFC_Md%dl%1ds>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,MpFC_Md%el%CoreService>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,MpFC_Rtp%el%%df%erConfigMonitoring>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Features\EcsConfigs,MpForceDllHostScanExeOnOpen>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Real-Time Protection,%dl%AsyncScanOnOpen>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Real-Time Protection,%dl%RealtimeMonitoring>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Real-Time Protection,Dpa%dl%d>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Scan,%dl%ArchiveScanning>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Scan,%dl%EmailScanning>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Scan,%dl%RemovableDriveScanning>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Scan,%dl%ScanningMappedNetworkDrivesForFullScan>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Scan,%dl%ScanningNetworkFiles>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Scan,AvgCPULoadFactor>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Scan,LowCpuPriority>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Signature Updates,%dl%DefaultSigs>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Spynet,MAPSconcurrency>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Spynet,SpyNetReporting>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Spynet,SpyNetReportingLocation>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Spynet,SubmitSamplesConsent>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Threats\ThreatIDDefaultAction>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Threats\ThreatSeverityDefaultAction>>"%temp%\hklm.list"
-echo HKLM:\%smwd%\Threats\ThreatTypeDefaultAction>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Edge,PreventOverride>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Edge,%ss%%el%d>>"%temp%\hklm.list"
-echo HKLM:\%spm%\MicrosoftEdge\PhishingFilter,%el%dV9>>"%temp%\hklm.list"
-echo HKLM:\%spm%\MicrosoftEdge\PhishingFilter,PreventOverride>>"%temp%\hklm.list"
-echo HKLM:\%spm%\MicrosoftEdge\PhishingFilter,PreventOverrideAppRepUnknown>>"%temp%\hklm.list"
-echo HKLM:\%spm%\MRT,DontOfferThroughWUAU>>"%temp%\hklm.list"
-echo HKLM:\%spm%\MRT,DontReportInfectionInformation>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\DeviceGuard,ConfigCIPolicyFilePath>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\DeviceGuard,ConfigureKernelShadowStacksLaunch>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\DeviceGuard,DeployConfigCIPolicy>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\DeviceGuard,%el%VirtualizationBasedSecurity>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\DeviceGuard,HVCIMATRequired>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\DeviceGuard,HypervisorEnforcedCodeIntegrity>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\DeviceGuard,LsaCfgFlags>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\DeviceGuard,MachineIdentityIsolation>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\System,%el%%ss%>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\System,RunAsPPL>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\WTDS\Components,CaptureThreatWindow>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\WTDS\Components,NotifyMalicious>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\WTDS\Components,NotifyPasswordReuse>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\WTDS\Components,NotifyUnsafeApp>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\WTDS\Components,Service%el%d>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Account protection,UILockdown>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\App and Browser protection,DisallowExploitProtectionOverride>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\App and Browser protection,UILockdown>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Device performance and health,UILockdown>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Device security,UILockdown>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Family options,UILockdown>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Firewall and network protection,UILockdown>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Notifications,%dl%Notifications>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Systray,HideSystray>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Virus and threat protection,UILockdown>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%,%dl%AntiSpyware>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%,%dl%AntiVirus>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%,%dl%LocalAdminMerge>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%,%dl%RoutinelyTakingAction>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%,AllowFastServiceStartup>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%,PUAProtection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%,RandomizeScheduleTaskTimes>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%,ServiceKeepAlive>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\%ss%,ConfigureAppInstallControl>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\%ss%,ConfigureAppInstallControl%el%d>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\%wd% Exploit Guard\ASR,ExploitGuard_ASR_ASROnlyPerRuleExclusions>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\%wd% Exploit Guard\ASR,ExploitGuard_ASR_Rules>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\%wd% Exploit Guard\Controlled Folder Access,%el%ControlledFolderAccess>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\%wd% Exploit Guard\Network Protection,AllowNetworkProtectionOnWinServer>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\%wd% Exploit Guard\Network Protection,%el%NetworkProtection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Device Control,DefaultEnforcement>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Exclusions,%dl%AutoExclusions>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Features,DeviceControl%el%d>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Features,PassiveRemediation>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Features,TDTFeature%el%d>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\MpEngine,%dl%GradualRelease>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\MpEngine,%el%FileHashComputation>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\MpEngine,MpBafsExtendedTimeout>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\MpEngine,MpCloudBlockLevel>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\MpEngine,Mp%el%Pus>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\NIS,%dl%DatagramProcessing>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\NIS,%dl%ProtocolRecognition>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\NIS,AllowSwitchToAsyncInspection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\NIS,%el%ConvertWarnToBlock>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\NIS\Consumers\IPS,%dl%ProtocolRecognition>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\NIS\Consumers\IPS,%dl%SignatureRetirement>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\NIS\Consumers\IPS,ThrottleDetectionEventsRate>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowArchiveScanning>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowBehaviorMonitoring>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowCloudProtection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowDatagramProcessingOnWinServer>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowEmailScanning>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowFullScanOnMappedNetworkDrives>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowFullScanRemovableDriveScanning>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowIOAVProtection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowIntrusionPreventionSystem>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowNetworkProtectionDownLevel>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowNetworkProtectionOnWinServer>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowOnAccessProtection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowRealtimeMonitoring>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowScanningNetworkFiles>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowScriptScanning>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AllowUserUIAccess>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,ASRRules>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,AvgCPULoadFactor>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,CheckForSignaturesBeforeRunningScan>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,CloudBlockLevel>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,CloudExtendedTimeout>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,DaysToRetainCleanedMalware>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,%dl%CatchupFullScan>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,%dl%CatchupQuickScan>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,%dl%LocalAdminMerge>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,%el%ControlledFolderAccess>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,%el%LowCPUPriority>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,%el%NetworkProtection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,PUAProtection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,RealTimeScanDirection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,ScanParameter>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,ScheduleQuickScanTime>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,ScheduleScanDay>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,ScheduleScanTime>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,SecurityIntelligenceLocation>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,SignatureUpdateFallbackOrder>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,SignatureUpdateFileSharesSources>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,SignatureUpdateInterval>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Policy Manager,SubmitSamplesConsent>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,%dl%AsyncScanOnOpen>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,%dl%BehaviorMonitoring>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,%dl%InformationProtectionControl>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,%dl%IntrusionPreventionSystem>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,%dl%IOAVProtection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,%dl%OnAccessProtection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,%dl%RawWriteNotification>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,%dl%RealtimeMonitoring>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,%dl%ScanOnRealtime%el%>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,%dl%ScriptScanning>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,IOAVMaxSize>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,LocalSettingOverride%dl%BehaviorMonitoring>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,LocalSettingOverride%dl%IntrusionPreventionSystem>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,LocalSettingOverride%dl%IOAVProtection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,LocalSettingOverride%dl%OnAccessProtection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,LocalSettingOverride%dl%RealtimeMonitoring>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,LocalSettingOverrideRealtimeScanDirection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,Oobe%el%RtpAndSigUpdate>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Real-Time Protection,RealtimeScanDirection>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Remediation\Behavioral Network Blocks\Brute Force Protection,BruteForceProtectionConfiguredState>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Remediation\Behavioral Network Blocks\Remote Encryption Protection,RemoteEncryptionProtectionConfiguredState>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Reporting,%dl%EnhancedNotifications>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Reporting,%dl%GenericRePorts>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Reporting,%el%DynamicSignatureDroppedEventReporting>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Reporting,WppTracingComponents>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Reporting,WppTracingLevel>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,%dl%ArchiveScanning>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,%dl%CatchupFullScan>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,%dl%CatchupQuickScan>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,%dl%EmailScanning>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,%dl%Heuristics>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,%dl%PackedExeScanning>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,%dl%RemovableDriveScanning>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,%dl%ReparsePointScanning>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,%dl%RestorePoint>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,%dl%ScanningMappedNetworkDrivesForFullScan>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,%dl%ScanningNetworkFiles>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,AllowPause>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,ArchiveMaxDepth>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,ArchiveMaxSize>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,AvgCPULoadFactor>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,CheckForSignaturesBeforeRunningScan>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,LocalSettingOverrideAvgCPULoadFactor>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,LocalSettingOverrideScanParameters>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,LocalSettingOverrideScheduleDay>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,LocalSettingOverrideScheduleQuickScanTime>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,LocalSettingOverrideScheduleTime>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,LowCpuPriority>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,QuickScanIncludeExclusions>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,ScanOnlyIfIdle>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Scan,ThrottleForScheduledScanOnly>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Quarantine,PurgeItemsAfterDelay>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Quarantine,LocalSettingOverridePurgeItemsAfterDelay>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Signature Updates,%dl%ScanOnUpdate>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Signature Updates,%dl%ScheduledSignatureUpdateOnBattery>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Signature Updates,%dl%UpdateOnStartupWithoutEngine>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Signature Updates,ForceUpdateFromMU>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Signature Updates,MeteredConnectionUpdates>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Signature Updates,RealtimeSignatureDelivery>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Signature Updates,ScheduleTime>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Signature Updates,SharedSignatureRootUpdateAtScheduledTimeOnly>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Signature Updates,Signature%dl%Notification>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Signature Updates,SignatureUpdateCatchupInterval>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Signature Updates,UpdateOnStartUp>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Spynet,%dl%BlockAtFirstSeen>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Spynet,LocalSettingOverrideSpynetReporting>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Spynet,SpynetReporting>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\Spynet,SubmitSamplesConsent>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\UX Configuration,Notification_Suppress>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\UX Configuration,SuppressRebootNotification>>"%temp%\hklm.list"
-echo HKLM:\%spmwd%\UX Configuration,UILockdown>>"%temp%\hklm.list"
-echo HKLM:\SOFTWARE\Microsoft\RemovalTools\MpGears,HeartbeatTrackingIndex>>"%temp%\hklm.list"
-echo HKLM:\System\CurrentControlSet\Policies\EarlyLaunch,DriverLoadPolicy>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%AppID/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%AppLocker/EXE and DLL>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%AppLocker/MSI and Script>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%AppLocker/Packaged app-Deployment>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%AppLocker/Packaged app-Execution>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%CodeIntegrity/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%DeviceGuard/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%Security-Adminless/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%Security-Audit-Configuration-Client/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%Security-EnterpriseData-FileRevocationManager/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%Security-Isolation-BrokeringFileSystem/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%Security-LessPrivilegedAppContainer/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%Security-Mitigations/KernelMode>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%Security-Mitigations/UserMode>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%Security-Netlogon/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%Security-SPP-UX-GenuineCenter-Logging/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%Security-SPP-UX-Notifications/ActionCenter>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%Security-UserConsentVerifier/Audit>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%SecurityMitigationsBroker/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%SENSE/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%SenseIR/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%WDAG-PolicyEvaluator-CSP/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%WDAG-PolicyEvaluator-GP/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%%wd%/Operational>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%%wd%/WHC>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\%evt%Windows Firewall With Advanced Security/ConnectionSecurity>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\%cv%\Internet Settings\Zones\3,180F>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3,180F>>"%temp%\hklm.list"
-echo HKLM:\%smw%Mitigation,UserPreference>>"%temp%\hklm.list"
-echo HKLM:\%scc%\Session Manager\kernel,MitigationAuditOptions>>"%temp%\hklm.list"
-echo HKLM:\%scc%\Session Manager\kernel,MitigationOptions>>"%temp%\hklm.list"
-echo HKLM:\%scc%\Session Manager\kernel,KernelSEHOP%el%d>>"%temp%\hklm.list"
-echo HKLM:\%scc%\Session Manager\kernel,%dl%ExceptionChainValidation>>"%temp%\hklm.list"
-echo HKLM:\%scc%\SCMConfig,%el%SvchostMitigationPolicy>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowArchiveScanning>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowBehaviorMonitoring>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowCloudProtection>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowEmailScanning>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowFullScanOnMappedNetworkDrives>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowFullScanRemovableDriveScanning>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowIntrusionPreventionSystem>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowIOAVProtection>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowOnAccessProtection>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowRealtimeMonitoring>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowScanningNetworkFiles>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowScriptScanning>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AllowUserUIAccess>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AttackSurfaceReductionOnlyExclusions>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AttackSurfaceReductionRules>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,AvgCPULoadFactor>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,CheckForSignaturesBeforeRunningScan>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,CloudBlockLevel>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,CloudExtendedTimeout>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,DaysToRetainCleanedMalware>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,%dl%CatchupFullScan>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,%dl%CatchupQuickScan>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,%el%ControlledFolderAccess>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,%el%LowCPUPriority>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,%el%NetworkProtection>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,PUAProtection>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,RealTimeScanDirection>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,ScanParameter>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,ScheduleQuickScanTime>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,ScheduleScanDay>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,ScheduleScanTime>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,SignatureUpdateInterval>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,SubmitSamplesConsent>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%df%er,ThreatSeverityDefaultAction>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,%dl%AccountProtectionUI>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,%dl%AppBrowserUI>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,%dl%ClearTpmButton>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,%dl%DeviceSecurityUI>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,%dl%EnhancedNotifications>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,%dl%FamilyUI>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,%dl%HealthUI>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,%dl%NetworkUI>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,%dl%Notifications>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,%dl%TpmFirmwareUpdateWarning>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,%dl%VirusUI>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,DisallowExploitProtectionOverride>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,HideRansomwareDataRecovery>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,HideSecureBoot>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,HideTPMTroubleshooting>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\Windows%df%erSecurityCenter,HideWindowsSecurityNotificationAreaControl>>"%temp%\hklm.list"
-echo HKLM:\SOFTWARE\Microsoft\AMSI\Providers\{2781761E-28E0-4109-99FE-B9D127C57AFE}>>"%temp%\hklm.list"
-echo HKLM:\SOFTWARE\Microsoft\AMSI\Providers2\{2781761E-28E0-4109-99FE-B9D127C57AFE}>>"%temp%\hklm.list"
-echo HKLM:\SOFTWARE\Microsoft\AMSI\UacProviders\{2781761E-28E2-4109-99FE-B9D127C57AFE}>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%ss%,%el%AppInstallControl>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%ss%,%el%%ss%InShell>>"%temp%\hklm.list"
-echo HKLM:\%smpm%\%ss%,PreventOverrideForFilesInShell>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Device security,%dl%ClearTpmButton>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Device security,%dl%TpmFirmwareUpdateWarning>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Device security,HideSecureBoot>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Device security,HideTPMTroubleshooting>>"%temp%\hklm.list"
-echo HKLM:\%spmwd% Security Center\Virus and threat protection,HideRansomwareRecovery>>"%temp%\hklm.list"
-echo HKLM:\%spm%\Edge,%ss%Pua%el%d>>"%temp%\hklm.list"
-echo HKLM:\%smw%\%cv%\Policies\Attachments,ScanWithAntiVirus>>"%temp%\hklm.list"
-echo HKLM:\%scl%\*\shell\Windows%df%er>>"%temp%\hklm.list"
-echo HKLM:\%scl%\*\shell\Windows%df%er\Command>>"%temp%\hklm.list"
-echo HKLM:\%scl%\Folder\shell\Windows%df%er>>"%temp%\hklm.list"
-echo HKLM:\%scl%\Folder\shell\Windows%df%er\Command>>"%temp%\hklm.list"
-echo HKLM:\%scl%\Directory\shell\Windows%df%er>>"%temp%\hklm.list"
-echo HKLM:\%scl%\Directory\shell\Windows%df%er\Command>>"%temp%\hklm.list"
-echo HKLM:\%scs%\ConDrv,Start>>"%temp%\hklm.list"
-echo HKLM:\%smw%\Windows Error Reporting,%dl%d>>"%temp%\hklm.list"
+del /f/q "%hl%">nul 2>&1
+echo HKLM:\%scc%\CI\Policy>>"%hl%"
+echo HKLM:\%scc%\CI\Config>>"%hl%"
+echo HKLM:\%scc%\CI\State>>"%hl%"
+echo HKLM:\%scc%\Lsa,LsaCfgFlags>>"%hl%"
+echo HKLM:\%scc%\Lsa,RunAsPPL>>"%hl%"
+echo HKLM:\%scc%\Lsa,RunAsPPLBoot>>"%hl%"
+echo HKLM:\%scc%\SafeBoot\Minimal\Win%df%>>"%hl%"
+echo HKLM:\%scc%\SafeBoot\Minimal\Win%df%_off>>"%hl%"
+echo HKLM:\%scc%\Ubpm,CriticalMaintenance_%df%erCleanup>>"%hl%"
+echo HKLM:\%scc%\Ubpm,CriticalMaintenance_%df%erVerification>>"%hl%"
+echo HKLM:\%scc%\WMI\Autologger\%df%erApiLogger,Start>>"%hl%"
+echo HKLM:\%scc%\WMI\Autologger\%df%erAuditLogger,Start>>"%hl%"
+echo HKLM:\%sccd%\Capabilities>>"%hl%"
+echo HKLM:\%sccd%\Scenarios\KernelShadowStacks,AuditMode%el%d>>"%hl%"
+echo HKLM:\%sccd%\Scenarios\KernelShadowStacks,%el%d>>"%hl%"
+echo HKLM:\%sccd%\Scenarios\KernelShadowStacks,Was%el%dBy>>"%hl%"
+echo HKLM:\%sccd%\Scenarios\KeyGuard\Status>>"%hl%"
+echo HKLM:\%sccd%\Scenarios\SystemGuard>>"%hl%"
+echo HKLM:\%sccd%\Scenarios\HypervisorEnforcedPagingTranslation>>"%hl%"
+echo HKLM:\%scl%\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}>>"%hl%"
+echo HKLM:\%scl%\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}\InProcServer32>>"%hl%"
+echo HKLM:\%scl%\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}\LocalServer32>>"%hl%"
+echo HKLM:\%scl%\exefile\shell\open,No%ss%>>"%hl%"
+echo HKLM:\%scl%\exefile\shell\runas,No%ss%>>"%hl%"
+echo HKLM:\%scl%\exefile\shell\runasuser,No%ss%>>"%hl%"
+echo HKLM:\SOFTWARE\WOW6432Node\Classes\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}>>"%hl%"
+echo HKLM:\SOFTWARE\WOW6432Node\Classes\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}\InProcServer32>>"%hl%"
+echo HKLM:\SOFTWARE\WOW6432Node\Classes\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}\LocalServer32>>"%hl%"
+echo HKLM:\%scs%\AppID,Start>>"%hl%"
+echo HKLM:\%scs%\AppID,DependOnService>>"%hl%"
+echo HKLM:\%scs%\AppIDSvc,Start>>"%hl%"
+echo HKLM:\%scs%\AppIDSvc,DependOnService>>"%hl%"
+echo HKLM:\%scs%\applockerfltr,Start>>"%hl%"
+echo HKLM:\%scs%\applockerfltr,DependOnService>>"%hl%"
+echo HKLM:\%scs%\KslD,Start>>"%hl%"
+echo HKLM:\%scs%\KslD,DependOnService>>"%hl%"
+echo HKLM:\%scs%\MDCoreSvc,Start>>"%hl%"
+echo HKLM:\%scs%\MDCoreSvc,DependOnService>>"%hl%"
+echo HKLM:\%scs%\MsSecCore,Start>>"%hl%"
+echo HKLM:\%scs%\MsSecCore,DependOnService>>"%hl%"
+echo HKLM:\%scs%\MsSecFlt,Start>>"%hl%"
+echo HKLM:\%scs%\MsSecFlt,DependOnService>>"%hl%"
+echo HKLM:\%scs%\MsSecWfp,Start>>"%hl%"
+echo HKLM:\%scs%\MsSecWfp,DependOnService>>"%hl%"
+echo HKLM:\%scs%\SecurityHealthService,Start>>"%hl%"
+echo HKLM:\%scs%\SecurityHealthService,DependOnService>>"%hl%"
+echo HKLM:\%scs%\Sense,Start>>"%hl%"
+echo HKLM:\%scs%\Sense,DependOnService>>"%hl%"
+echo HKLM:\%scs%\SgrmAgent,Start>>"%hl%"
+echo HKLM:\%scs%\SgrmAgent,DependOnService>>"%hl%"
+echo HKLM:\%scs%\SgrmBroker,Start>>"%hl%"
+echo HKLM:\%scs%\SgrmBroker,DependOnService>>"%hl%"
+echo HKLM:\%scs%\WdBoot,Start>>"%hl%"
+echo HKLM:\%scs%\WdBoot,Group>>"%hl%"
+echo HKLM:\%scs%\WdBoot,ImagePath>>"%hl%"
+echo HKLM:\%scs%\WdBoot,DependOnService>>"%hl%"
+echo HKLM:\%scs%\WdDevFlt,Start>>"%hl%"
+echo HKLM:\%scs%\WdDevFlt,DependOnService>>"%hl%"
+echo HKLM:\%scs%\WdFilter,Start>>"%hl%"
+echo HKLM:\%scs%\WdFilter,ImagePath>>"%hl%"
+echo HKLM:\%scs%\WdFilter,DependOnService>>"%hl%"
+echo HKLM:\%scs%\WdFilter\Instances\WdFilter Instance,Altitude>>"%hl%"
+echo HKLM:\%scs%\WdNisDrv,Start>>"%hl%"
+echo HKLM:\%scs%\WdNisDrv,DependOnService>>"%hl%"
+echo HKLM:\%scs%\WdAiNisDrv,Start>>"%hl%"
+echo HKLM:\%scs%\WdAiNisDrv,DependOnService>>"%hl%"
+echo HKLM:\%scs%\WdNisSvc,Start>>"%hl%"
+echo HKLM:\%scs%\WdNisSvc,DependOnService>>"%hl%"
+echo HKLM:\%scs%\webthreatdefsvc,Start>>"%hl%"
+echo HKLM:\%scs%\webthreatdefsvc,DependOnService>>"%hl%"
+echo HKLM:\%scs%\webthreatdefusersvc,Start>>"%hl%"
+echo HKLM:\%scs%\webthreatdefusersvc,DependOnService>>"%hl%"
+echo HKLM:\%scs%\Win%df%,Start>>"%hl%"
+echo HKLM:\%scs%\Win%df%,DependOnService>>"%hl%"
+echo HKLM:\%scs%\Win%df%,TamperProtection>>"%hl%"
+echo HKLM:\%scs%\wscsvc,Start>>"%hl%"
+echo HKLM:\%scs%\wscsvc,DependOnService>>"%hl%"
+echo HKLM:\%scs%\wtd,Start>>"%hl%"
+echo HKLM:\%scs%\wtd,DependOnService>>"%hl%"
+echo HKLM:\%scs%\wesp,Start>>"%hl%"
+echo HKLM:\%scs%\wesp,DependOnService>>"%hl%"
+echo HKLM:\%scs%\wespelam,Start>>"%hl%"
+echo HKLM:\%scs%\wespelam,DependOnService>>"%hl%"
+echo HKLM:\%smw% NT\%cv%\Svchost,WebThreatDefense>>"%hl%"
+echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,WebThreatDefSvc_Allow_In>>"%hl%"
+echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,WebThreatDefSvc_Allow_Out>>"%hl%"
+echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,WebThreatDefSvc_Block_In>>"%hl%"
+echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,WebThreatDefSvc_Block_Out>>"%hl%"
+echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,Windows%df%er-1>>"%hl%"
+echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,Windows%df%er-2>>"%hl%"
+echo HKLM:\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System,Windows%df%er-3>>"%hl%"
+echo HKLM:\%ah%,%el%WebContentEvaluation>>"%hl%"
+echo HKLM:\%smw%\%cv%\Explorer,%ss%%el%d>>"%hl%"
+echo HKLM:\%smw%\%cv%\Explorer,Aic%el%d>>"%hl%"
+echo HKLM:\%smw%\%cv%\Explorer\StartupApproved\Run,SecurityHealth>>"%hl%"
+echo HKLM:\%ntf%,%el%d>>"%hl%"
+echo HKLM:\%smw%\%cv%\Policies\Explorer,SettingsPageVisibility>>"%hl%"
+echo HKLM:\%smw%\%cv%\Policies\System\Audit,ProcessCreationIncludeCmdLine_%el%d>>"%hl%"
+echo HKLM:\%smw%\%cv%\Run,SecurityHealth>>"%hl%"
+echo HKLM:\%smw%\%cv%\Run\Autoruns%dl%d,SecurityHealth>>"%hl%"
+echo HKLM:\%smw%\%cv%\Explorer\VolumeCaches\%wd%>>"%hl%"
+echo HKLM:\%smw%\%cv%\Shell Extensions\Approved,{09A47860-11B0-4DA5-AFA5-26D86198A780}>>"%hl%"
+echo HKLM:\%smw%\%cv%\Shell Extensions\Blocked,{09A47860-11B0-4DA5-AFA5-26D86198A780}>>"%hl%"
+echo HKLM:\%wtds%\Components>>"%hl%"
+echo HKLM:\%wtds%\FeatureFlags>>"%hl%"
+echo HKLM:\%smw%\Edge,%ss%%el%d>>"%hl%"
+echo HKLM:\%smw%\Edge,PreventOverride>>"%hl%"
+echo HKLM:\SOFTWARE\Microsoft\MicrosoftEdge\PhishingFilter,%el%dV9>>"%hl%"
+echo HKLM:\SOFTWARE\Microsoft\MicrosoftEdge\PhishingFilter,PreventOverrideAppRepUnknown>>"%hl%"
+echo HKLM:\SOFTWARE\Microsoft\MicrosoftEdge\PhishingFilter>>"%hl%"
+echo HKLM:\%smw%\MRT,DontOfferThroughWUAU>>"%hl%"
+echo HKLM:\%smw%\MRT,DontReportInfectionInformation>>"%hl%"
+echo HKLM:\%smwci%\%df%erbootstrapper.exe>>"%hl%"
+echo HKLM:\%smwci%\%ss%.exe>>"%hl%"
+echo HKLM:\%smwci%\ConfigSecurityPolicy.exe>>"%hl%"
+echo HKLM:\%smwci%\DlpUserAgent.exe>>"%hl%"
+echo HKLM:\%smwci%\LSASS.exe>>"%hl%"
+echo HKLM:\%smwci%\Mp%df%erCoreService.exe>>"%hl%"
+echo HKLM:\%smwci%\mpam-d.exe>>"%hl%"
+echo HKLM:\%smwci%\mpam-fe.exe>>"%hl%"
+echo HKLM:\%smwci%\mpam-fe_bd.exe>>"%hl%"
+echo HKLM:\%smwci%\mpas-d.exe>>"%hl%"
+echo HKLM:\%smwci%\mpas-fe.exe>>"%hl%"
+echo HKLM:\%smwci%\mpas-fe_bd.exe>>"%hl%"
+echo HKLM:\%smwci%\mpav-d.exe>>"%hl%"
+echo HKLM:\%smwci%\mpav-fe.exe>>"%hl%"
+echo HKLM:\%smwci%\mpav-fe_bd.exe>>"%hl%"
+echo HKLM:\%smwci%\UpdatePlatform.amd64fre.exe>>"%hl%"
+echo HKLM:\%smwci%\MpCmdRun.exe>>"%hl%"
+echo HKLM:\%smwci%\MpCopyAccelerator.exe>>"%hl%"
+echo HKLM:\%smwci%\MpDlpCmd.exe>>"%hl%"
+echo HKLM:\%smwci%\MpDlpService.exe>>"%hl%"
+echo HKLM:\%smwci%\mpextms.exe>>"%hl%"
+echo HKLM:\%smwci%\MpSigStub.exe>>"%hl%"
+echo HKLM:\%smwci%\MRT.exe>>"%hl%"
+echo HKLM:\%smwci%\MsMpEng.exe>>"%hl%"
+echo HKLM:\%smwci%\MsMpEngCP.exe>>"%hl%"
+echo HKLM:\%smwci%\MsSense.exe>>"%hl%"
+echo HKLM:\%smwci%\NisSrv.exe>>"%hl%"
+echo HKLM:\%smwci%\OfflineScannerShell.exe>>"%hl%"
+echo HKLM:\%smwci%\SecureKernel.exe>>"%hl%"
+echo HKLM:\%smwci%\SecurityHealthHost.exe>>"%hl%"
+echo HKLM:\%smwci%\SecurityHealthService.exe>>"%hl%"
+echo HKLM:\%smwci%\SecurityHealthSystray.exe>>"%hl%"
+echo HKLM:\%smwci%\SenseAP.exe>>"%hl%"
+echo HKLM:\%smwci%\SenseAPToast.exe>>"%hl%"
+echo HKLM:\%smwci%\SenseCM.exe>>"%hl%"
+echo HKLM:\%smwci%\SenseGPParser.exe>>"%hl%"
+echo HKLM:\%smwci%\SenseIdentity.exe>>"%hl%"
+echo HKLM:\%smwci%\SenseImdsCollector.exe>>"%hl%"
+echo HKLM:\%smwci%\SenseIR.exe>>"%hl%"
+echo HKLM:\%smwci%\SenseNdr.exe>>"%hl%"
+echo HKLM:\%smwci%\SenseSampleUploader.exe>>"%hl%"
+echo HKLM:\%smwci%\SenseTVM.exe>>"%hl%"
+echo HKLM:\%smwci%\SenseCE.exe>>"%hl%"
+echo HKLM:\%smwci%\SenseCncProxy.exe>>"%hl%"
+echo HKLM:\%smwci%\SgrmBroker.exe>>"%hl%"
+echo HKLM:\%smwci%\SecurityHealthSetup.exe>>"%hl%"
+echo HKLM:\%smwci%\CHXSmartScreen.exe>>"%hl%"
+echo HKLM:\%smwci%\%df%erAiPlatformHost.exe>>"%hl%"
+echo HKLM:\%smwci%\%df%erAgentScan.exe>>"%hl%"
+echo HKLM:\%smwci%\%df%erSessionHelper.exe>>"%hl%"
+echo HKLM:\%smwci%\MdOdrMcpFilter.exe>>"%hl%"
+echo HKLM:\%smwd% Security Center\Device security,UILockdown>>"%hl%"
+echo HKLM:\%smwd% Security Center\Notifications,%dl%EnhancedNotifications>>"%hl%"
+echo HKLM:\%smwd% Security Center\Virus and threat protection,FilesBlockedNotification%dl%d>>"%hl%"
+echo HKLM:\%smwd% Security Center\Virus and threat protection,NoActionNotification%dl%d>>"%hl%"
+echo HKLM:\%smwd% Security Center\Virus and threat protection,SummaryNotification%dl%d>>"%hl%"
+echo HKLM:\%smwd%,%dl%AntiSpyware>>"%hl%"
+echo HKLM:\%smwd%,%dl%AntiVirus>>"%hl%"
+echo HKLM:\%smwd%,HybridMode%el%d>>"%hl%"
+echo HKLM:\%smwd%,IsServiceRunning>>"%hl%"
+echo HKLM:\%smwd%,ProductStatus>>"%hl%"
+echo HKLM:\%smwd%,ProductType>>"%hl%"
+echo HKLM:\%smwd%,PUAProtection>>"%hl%"
+echo HKLM:\%smwd%,SmartLockerMode>>"%hl%"
+echo HKLM:\%smwd%,VerifiedAndReputableTrustMode%el%d>>"%hl%"
+echo HKLM:\%smwd%,SacLearningModeSwitch>>"%hl%"
+echo HKLM:\%wdeg%\ASR,%el%ASRConsumers>>"%hl%"
+echo HKLM:\%wdeg%\ASR\Rules>>"%hl%"
+echo HKLM:\%wdeg%\Controlled Folder Access,%el%ControlledFolderAccess>>"%hl%"
+echo HKLM:\%wdeg%\Network Protection,%el%NetworkProtection>>"%hl%"
+echo HKLM:\%smwd%\CoreService,%dl%CoreService1DSTelemetry>>"%hl%"
+echo HKLM:\%smwd%\CoreService,%dl%CoreServiceECSIntegration>>"%hl%"
+echo HKLM:\%smwd%\CoreService,Md%dl%ResController>>"%hl%"
+echo HKLM:\%smwd%\CoreService,Md%el%CoreSvcRemediation>>"%hl%"
+echo HKLM:\%smwd%\Device Control,WddState>>"%hl%"
+echo HKLM:\%smwd%\Features,%el%CACS>>"%hl%"
+echo HKLM:\%smwd%\Features,%el%WdAiNiDrv>>"%hl%"
+echo HKLM:\%smwd%\Features,Protection>>"%hl%"
+echo HKLM:\%smwd%\Features,TamperProtection>>"%hl%"
+echo HKLM:\%smwd%\Features,TamperProtectionSource>>"%hl%"
+echo HKLM:\%smwd%\Features,MpPlatformKillbitsFromEngine>>"%hl%"
+echo HKLM:\%smwd%\Features,MpCapability>>"%hl%"
+echo HKLM:\%ecs%,%el%AdsSymlinkMitigation_MpRamp>>"%hl%"
+echo HKLM:\%ecs%,%el%BmProcessInfoMetastoreMaintenance_MpRamp>>"%hl%"
+echo HKLM:\%ecs%,%el%CIWorkaroundOnCFA%el%d_MpRamp>>"%hl%"
+echo HKLM:\%ecs%,Md%dl%ResController>>"%hl%"
+echo HKLM:\%ecs%,Mp%dl%PropBagNotification>>"%hl%"
+echo HKLM:\%ecs%,Mp%dl%ResourceMonitoring>>"%hl%"
+echo HKLM:\%ecs%,Mp%el%NoMetaStoreProcessInfoContainer>>"%hl%"
+echo HKLM:\%ecs%,Mp%el%PurgeHipsCache>>"%hl%"
+echo HKLM:\%ecs%,MpFC_AdvertiseLogonMinutesFeature>>"%hl%"
+echo HKLM:\%ecs%,MpFC_%el%CommonMetricsEvents>>"%hl%"
+echo HKLM:\%ecs%,MpFC_%el%ImpersonationOnNetworkResourceScan>>"%hl%"
+echo HKLM:\%ecs%,MpFC_%el%PersistedScanV2>>"%hl%"
+echo HKLM:\%ecs%,MpFC_Kernel_%el%FolderGuardOnPostCreate>>"%hl%"
+echo HKLM:\%ecs%,MpFC_Kernel_SystemIoRequestWorkOnBehalfOf>>"%hl%"
+echo HKLM:\%ecs%,MpFC_Md%dl%1ds>>"%hl%"
+echo HKLM:\%ecs%,MpFC_Md%el%CoreService>>"%hl%"
+echo HKLM:\%ecs%,MpFC_Rtp%el%%df%erConfigMonitoring>>"%hl%"
+echo HKLM:\%ecs%,MpForceDllHostScanExeOnOpen>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,%dl%AsyncScanOnOpen>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,%dl%RealtimeMonitoring>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,Dpa%dl%d>>"%hl%"
+echo HKLM:\%smwd%\Scan,%dl%ArchiveScanning>>"%hl%"
+echo HKLM:\%smwd%\Scan,%dl%EmailScanning>>"%hl%"
+echo HKLM:\%smwd%\Scan,%dl%RemovableDriveScanning>>"%hl%"
+echo HKLM:\%smwd%\Scan,%dl%ScanningMappedNetworkDrivesForFullScan>>"%hl%"
+echo HKLM:\%smwd%\Scan,%dl%ScanningNetworkFiles>>"%hl%"
+echo HKLM:\%smwd%\Scan,AvgCPULoadFactor>>"%hl%"
+echo HKLM:\%smwd%\Scan,LowCpuPriority>>"%hl%"
+echo HKLM:\%smwd%\Signature Updates,%dl%DefaultSigs>>"%hl%"
+echo HKLM:\%smwd%\Spynet,MAPSconcurrency>>"%hl%"
+echo HKLM:\%smwd%\Spynet,SpyNetReporting>>"%hl%"
+echo HKLM:\%smwd%\Spynet,SpyNetReportingLocation>>"%hl%"
+echo HKLM:\%smwd%\Spynet,SubmitSamplesConsent>>"%hl%"
+echo HKLM:\%smwd%\Threats\ThreatIDDefaultAction>>"%hl%"
+echo HKLM:\%smwd%\Threats\ThreatSeverityDefaultAction>>"%hl%"
+echo HKLM:\%smwd%\Threats\ThreatTypeDefaultAction>>"%hl%"
+echo HKLM:\%spm%\Edge,PreventOverride>>"%hl%"
+echo HKLM:\%spm%\Edge,%ss%%el%d>>"%hl%"
+echo HKLM:\%spm%\MicrosoftEdge\PhishingFilter,%el%dV9>>"%hl%"
+echo HKLM:\%spm%\MicrosoftEdge\PhishingFilter,PreventOverride>>"%hl%"
+echo HKLM:\%spm%\MicrosoftEdge\PhishingFilter,PreventOverrideAppRepUnknown>>"%hl%"
+echo HKLM:\%spm%\MRT,DontOfferThroughWUAU>>"%hl%"
+echo HKLM:\%spm%\MRT,DontReportInfectionInformation>>"%hl%"
+echo HKLM:\%spm%\Windows\DeviceGuard,ConfigCIPolicyFilePath>>"%hl%"
+echo HKLM:\%spm%\Windows\DeviceGuard,ConfigureKernelShadowStacksLaunch>>"%hl%"
+echo HKLM:\%spm%\Windows\DeviceGuard,ConfigureSystemGuardLaunch>>"%hl%"
+echo HKLM:\%spm%\Windows\DeviceGuard,DeployConfigCIPolicy>>"%hl%"
+echo HKLM:\%spm%\Windows\DeviceGuard,%el%VirtualizationBasedSecurity>>"%hl%"
+echo HKLM:\%spm%\Windows\DeviceGuard,HVCIMATRequired>>"%hl%"
+echo HKLM:\%spm%\Windows\DeviceGuard,HypervisorEnforcedCodeIntegrity>>"%hl%"
+echo HKLM:\%spm%\Windows\DeviceGuard,LsaCfgFlags>>"%hl%"
+echo HKLM:\%spm%\Windows\DeviceGuard,MachineIdentityIsolation>>"%hl%"
+echo HKLM:\%spm%\Windows\DeviceGuard,RequirePlatformSecurityFeatures>>"%hl%"
+echo HKLM:\%spm%\Windows\System,%el%%ss%>>"%hl%"
+echo HKLM:\%spm%\Windows\System,RunAsPPL>>"%hl%"
+echo HKLM:\%spm%\Windows\WTDS\Components,CaptureThreatWindow>>"%hl%"
+echo HKLM:\%spm%\Windows\WTDS\Components,NotifyMalicious>>"%hl%"
+echo HKLM:\%spm%\Windows\WTDS\Components,NotifyPasswordReuse>>"%hl%"
+echo HKLM:\%spm%\Windows\WTDS\Components,NotifyUnsafeApp>>"%hl%"
+echo HKLM:\%spm%\Windows\WTDS\Components,Service%el%d>>"%hl%"
+echo HKLM:\%wsc%\Account protection,UILockdown>>"%hl%"
+echo HKLM:\%wsc%\App and Browser protection,DisallowExploitProtectionOverride>>"%hl%"
+echo HKLM:\%wsc%\App and Browser protection,UILockdown>>"%hl%"
+echo HKLM:\%wsc%\Device performance and health,UILockdown>>"%hl%"
+echo HKLM:\%wsc%\Device security,UILockdown>>"%hl%"
+echo HKLM:\%wsc%\Family options,UILockdown>>"%hl%"
+echo HKLM:\%wsc%\Firewall and network protection,UILockdown>>"%hl%"
+echo HKLM:\%wsc%\Notifications,%dl%Notifications>>"%hl%"
+echo HKLM:\%wsc%\Systray,HideSystray>>"%hl%"
+echo HKLM:\%wsc%\Virus and threat protection,UILockdown>>"%hl%"
+echo HKLM:\%spmwd%,%dl%AntiSpyware>>"%hl%"
+echo HKLM:\%spmwd%,%dl%AntiVirus>>"%hl%"
+echo HKLM:\%spmwd%,%dl%LocalAdminMerge>>"%hl%"
+echo HKLM:\%spmwd%,%dl%RoutinelyTakingAction>>"%hl%"
+echo HKLM:\%spmwd%,AllowFastServiceStartup>>"%hl%"
+echo HKLM:\%spmwd%,PUAProtection>>"%hl%"
+echo HKLM:\%spmwd%,RandomizeScheduleTaskTimes>>"%hl%"
+echo HKLM:\%spmwd%,ServiceKeepAlive>>"%hl%"
+echo HKLM:\%spmwd%\%ss%,ConfigureAppInstallControl>>"%hl%"
+echo HKLM:\%spmwd%\%ss%,ConfigureAppInstallControl%el%d>>"%hl%"
+echo HKLM:\%spweg%\ASR,ExploitGuard_ASR_ASROnlyPerRuleExclusions>>"%hl%"
+echo HKLM:\%spweg%\ASR,ExploitGuard_ASR_Rules>>"%hl%"
+echo HKLM:\%spweg%\Controlled Folder Access,%el%ControlledFolderAccess>>"%hl%"
+echo HKLM:\%spweg%\Network Protection,AllowNetworkProtectionOnWinServer>>"%hl%"
+echo HKLM:\%spweg%\Network Protection,%el%NetworkProtection>>"%hl%"
+echo HKLM:\%spmwd%\Device Control,DefaultEnforcement>>"%hl%"
+echo HKLM:\%spmwd%\Exclusions,%dl%AutoExclusions>>"%hl%"
+echo HKLM:\%spmwd%\Exclusions,HideExclusionsFromLocalAdmins>>"%hl%"
+echo HKLM:\%spmwd%\Exclusions,HideExclusionsFromLocalUsers>>"%hl%"
+echo HKLM:\%spmwd%\Features,DeviceControl%el%d>>"%hl%"
+echo HKLM:\%spmwd%\Features,PassiveRemediation>>"%hl%"
+echo HKLM:\%spmwd%\Features,TDTFeature%el%d>>"%hl%"
+echo HKLM:\%spmwd%\MpEngine,%dl%GradualRelease>>"%hl%"
+echo HKLM:\%spmwd%\MpEngine,%el%FileHashComputation>>"%hl%"
+echo HKLM:\%spmwd%\MpEngine,MpBafsExtendedTimeout>>"%hl%"
+echo HKLM:\%spmwd%\MpEngine,MpCloudBlockLevel>>"%hl%"
+echo HKLM:\%spmwd%\MpEngine,Mp%el%Pus>>"%hl%"
+echo HKLM:\%spmwd%\NIS,%dl%DatagramProcessing>>"%hl%"
+echo HKLM:\%spmwd%\NIS,%dl%ProtocolRecognition>>"%hl%"
+echo HKLM:\%spmwd%\NIS,AllowSwitchToAsyncInspection>>"%hl%"
+echo HKLM:\%spmwd%\NIS,%el%ConvertWarnToBlock>>"%hl%"
+echo HKLM:\%spmwd%\NIS\Consumers\IPS,%dl%ProtocolRecognition>>"%hl%"
+echo HKLM:\%spmwd%\NIS\Consumers\IPS,%dl%SignatureRetirement>>"%hl%"
+echo HKLM:\%spmwd%\NIS\Consumers\IPS,ThrottleDetectionEventsRate>>"%hl%"
+echo HKLM:\%spmp%,AllowArchiveScanning>>"%hl%"
+echo HKLM:\%spmp%,AllowBehaviorMonitoring>>"%hl%"
+echo HKLM:\%spmp%,AllowCloudProtection>>"%hl%"
+echo HKLM:\%spmp%,AllowDatagramProcessingOnWinServer>>"%hl%"
+echo HKLM:\%spmp%,AllowEmailScanning>>"%hl%"
+echo HKLM:\%spmp%,AllowFullScanOnMappedNetworkDrives>>"%hl%"
+echo HKLM:\%spmp%,AllowFullScanRemovableDriveScanning>>"%hl%"
+echo HKLM:\%spmp%,AllowIOAVProtection>>"%hl%"
+echo HKLM:\%spmp%,AllowIntrusionPreventionSystem>>"%hl%"
+echo HKLM:\%spmp%,AllowNetworkProtectionDownLevel>>"%hl%"
+echo HKLM:\%spmp%,AllowNetworkProtectionOnWinServer>>"%hl%"
+echo HKLM:\%spmp%,AllowOnAccessProtection>>"%hl%"
+echo HKLM:\%spmp%,AllowRealtimeMonitoring>>"%hl%"
+echo HKLM:\%spmp%,AllowScanningNetworkFiles>>"%hl%"
+echo HKLM:\%spmp%,AllowScriptScanning>>"%hl%"
+echo HKLM:\%spmp%,AllowUserUIAccess>>"%hl%"
+echo HKLM:\%spmp%,ASRRules>>"%hl%"
+echo HKLM:\%spmp%,AvgCPULoadFactor>>"%hl%"
+echo HKLM:\%spmp%,CheckForSignaturesBeforeRunningScan>>"%hl%"
+echo HKLM:\%spmp%,CloudBlockLevel>>"%hl%"
+echo HKLM:\%spmp%,CloudExtendedTimeout>>"%hl%"
+echo HKLM:\%spmp%,DaysToRetainCleanedMalware>>"%hl%"
+echo HKLM:\%spmp%,%dl%CatchupFullScan>>"%hl%"
+echo HKLM:\%spmp%,%dl%CatchupQuickScan>>"%hl%"
+echo HKLM:\%spmp%,%dl%LocalAdminMerge>>"%hl%"
+echo HKLM:\%spmp%,%el%ControlledFolderAccess>>"%hl%"
+echo HKLM:\%spmp%,%el%LowCPUPriority>>"%hl%"
+echo HKLM:\%spmp%,%el%NetworkProtection>>"%hl%"
+echo HKLM:\%spmp%,PUAProtection>>"%hl%"
+echo HKLM:\%spmp%,RealTimeScanDirection>>"%hl%"
+echo HKLM:\%spmp%,ScanParameter>>"%hl%"
+echo HKLM:\%spmp%,ScheduleQuickScanTime>>"%hl%"
+echo HKLM:\%spmp%,ScheduleScanDay>>"%hl%"
+echo HKLM:\%spmp%,ScheduleScanTime>>"%hl%"
+echo HKLM:\%spmp%,SecurityIntelligenceLocation>>"%hl%"
+echo HKLM:\%spmp%,SignatureUpdateFallbackOrder>>"%hl%"
+echo HKLM:\%spmp%,SignatureUpdateFileSharesSources>>"%hl%"
+echo HKLM:\%spmp%,SignatureUpdateInterval>>"%hl%"
+echo HKLM:\%spmp%,SubmitSamplesConsent>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,%dl%AsyncScanOnOpen>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,%dl%BehaviorMonitoring>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,%dl%InformationProtectionControl>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,%dl%IntrusionPreventionSystem>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,%dl%IOAVProtection>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,%dl%OnAccessProtection>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,%dl%RawWriteNotification>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,%dl%RealtimeMonitoring>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,%dl%ScanOnRealtime%el%>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,%dl%ScriptScanning>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,IOAVMaxSize>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,LocalSettingOverride%dl%BehaviorMonitoring>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,LocalSettingOverride%dl%IntrusionPreventionSystem>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,LocalSettingOverride%dl%IOAVProtection>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,LocalSettingOverride%dl%OnAccessProtection>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,LocalSettingOverride%dl%RealtimeMonitoring>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,LocalSettingOverrideRealtimeScanDirection>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,Oobe%el%RtpAndSigUpdate>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,RealtimeScanDirection>>"%hl%"
+echo HKLM:\%spmwd%\Remediation\Behavioral Network Blocks\Brute Force Protection,BruteForceProtectionConfiguredState>>"%hl%"
+echo HKLM:\%spmwd%\Remediation\Behavioral Network Blocks\Remote Encryption Protection,RemoteEncryptionProtectionConfiguredState>>"%hl%"
+echo HKLM:\%spmwd%\Reporting,%dl%EnhancedNotifications>>"%hl%"
+echo HKLM:\%spmwd%\Reporting,%dl%GenericRePorts>>"%hl%"
+echo HKLM:\%spmwd%\Reporting,%el%DynamicSignatureDroppedEventReporting>>"%hl%"
+echo HKLM:\%spmwd%\Reporting,WppTracingComponents>>"%hl%"
+echo HKLM:\%spmwd%\Reporting,WppTracingLevel>>"%hl%"
+echo HKLM:\%spmwd%\Scan,%dl%ArchiveScanning>>"%hl%"
+echo HKLM:\%spmwd%\Scan,%dl%CatchupFullScan>>"%hl%"
+echo HKLM:\%spmwd%\Scan,%dl%CatchupQuickScan>>"%hl%"
+echo HKLM:\%spmwd%\Scan,%dl%EmailScanning>>"%hl%"
+echo HKLM:\%spmwd%\Scan,%dl%Heuristics>>"%hl%"
+echo HKLM:\%spmwd%\Scan,%dl%PackedExeScanning>>"%hl%"
+echo HKLM:\%spmwd%\Scan,%dl%RemovableDriveScanning>>"%hl%"
+echo HKLM:\%spmwd%\Scan,%dl%ReparsePointScanning>>"%hl%"
+echo HKLM:\%spmwd%\Scan,%dl%RestorePoint>>"%hl%"
+echo HKLM:\%spmwd%\Scan,%dl%ScanningMappedNetworkDrivesForFullScan>>"%hl%"
+echo HKLM:\%spmwd%\Scan,%dl%ScanningNetworkFiles>>"%hl%"
+echo HKLM:\%spmwd%\Scan,AllowPause>>"%hl%"
+echo HKLM:\%spmwd%\Scan,ArchiveMaxDepth>>"%hl%"
+echo HKLM:\%spmwd%\Scan,ArchiveMaxSize>>"%hl%"
+echo HKLM:\%spmwd%\Scan,AvgCPULoadFactor>>"%hl%"
+echo HKLM:\%spmwd%\Scan,CheckForSignaturesBeforeRunningScan>>"%hl%"
+echo HKLM:\%spmwd%\Scan,LocalSettingOverrideAvgCPULoadFactor>>"%hl%"
+echo HKLM:\%spmwd%\Scan,LocalSettingOverrideScanParameters>>"%hl%"
+echo HKLM:\%spmwd%\Scan,LocalSettingOverrideScheduleDay>>"%hl%"
+echo HKLM:\%spmwd%\Scan,LocalSettingOverrideScheduleQuickScanTime>>"%hl%"
+echo HKLM:\%spmwd%\Scan,LocalSettingOverrideScheduleTime>>"%hl%"
+echo HKLM:\%spmwd%\Scan,LowCpuPriority>>"%hl%"
+echo HKLM:\%spmwd%\Scan,QuickScanIncludeExclusions>>"%hl%"
+echo HKLM:\%spmwd%\Scan,ScanOnlyIfIdle>>"%hl%"
+echo HKLM:\%spmwd%\Scan,ThrottleForScheduledScanOnly>>"%hl%"
+echo HKLM:\%spmwd%\Quarantine,PurgeItemsAfterDelay>>"%hl%"
+echo HKLM:\%spmwd%\Quarantine,LocalSettingOverridePurgeItemsAfterDelay>>"%hl%"
+echo HKLM:\%spmwd%\Signature Updates,%dl%ScanOnUpdate>>"%hl%"
+echo HKLM:\%spmwd%\Signature Updates,%dl%ScheduledSignatureUpdateOnBattery>>"%hl%"
+echo HKLM:\%spmwd%\Signature Updates,%dl%UpdateOnStartupWithoutEngine>>"%hl%"
+echo HKLM:\%spmwd%\Signature Updates,ForceUpdateFromMU>>"%hl%"
+echo HKLM:\%spmwd%\Signature Updates,MeteredConnectionUpdates>>"%hl%"
+echo HKLM:\%spmwd%\Signature Updates,RealtimeSignatureDelivery>>"%hl%"
+echo HKLM:\%spmwd%\Signature Updates,ScheduleTime>>"%hl%"
+echo HKLM:\%spmwd%\Signature Updates,SharedSignatureRootUpdateAtScheduledTimeOnly>>"%hl%"
+echo HKLM:\%spmwd%\Signature Updates,Signature%dl%Notification>>"%hl%"
+echo HKLM:\%spmwd%\Signature Updates,SignatureUpdateCatchupInterval>>"%hl%"
+echo HKLM:\%spmwd%\Signature Updates,UpdateOnStartUp>>"%hl%"
+echo HKLM:\%spmwd%\Spynet,%dl%BlockAtFirstSeen>>"%hl%"
+echo HKLM:\%spmwd%\Spynet,LocalSettingOverrideSpynetReporting>>"%hl%"
+echo HKLM:\%spmwd%\Spynet,SpynetReporting>>"%hl%"
+echo HKLM:\%spmwd%\Spynet,SubmitSamplesConsent>>"%hl%"
+echo HKLM:\%spmwd%\UX Configuration,Notification_Suppress>>"%hl%"
+echo HKLM:\%spmwd%\UX Configuration,SuppressRebootNotification>>"%hl%"
+echo HKLM:\%spmwd%\UX Configuration,UILockdown>>"%hl%"
+echo HKLM:\SOFTWARE\Microsoft\RemovalTools\MpGears,HeartbeatTrackingIndex>>"%hl%"
+echo HKLM:\System\CurrentControlSet\Policies\EarlyLaunch,DriverLoadPolicy>>"%hl%"
+echo HKLM:\%evc%AppID/Operational>>"%hl%"
+echo HKLM:\%evc%AppLocker/EXE and DLL>>"%hl%"
+echo HKLM:\%evc%AppLocker/MSI and Script>>"%hl%"
+echo HKLM:\%evc%AppLocker/Packaged app-Deployment>>"%hl%"
+echo HKLM:\%evc%AppLocker/Packaged app-Execution>>"%hl%"
+echo HKLM:\%evc%CodeIntegrity/Operational>>"%hl%"
+echo HKLM:\%evc%DeviceGuard/Operational>>"%hl%"
+echo HKLM:\%evc%Security-Adminless/Operational>>"%hl%"
+echo HKLM:\%evc%Security-Audit-Configuration-Client/Operational>>"%hl%"
+echo HKLM:\%evc%Security-EnterpriseData-FileRevocationManager/Operational>>"%hl%"
+echo HKLM:\%evc%Security-Isolation-BrokeringFileSystem/Operational>>"%hl%"
+echo HKLM:\%evc%Security-LessPrivilegedAppContainer/Operational>>"%hl%"
+echo HKLM:\%evc%Security-Mitigations/KernelMode>>"%hl%"
+echo HKLM:\%evc%Security-Mitigations/UserMode>>"%hl%"
+echo HKLM:\%evc%Security-Netlogon/Operational>>"%hl%"
+echo HKLM:\%evc%Security-SPP-UX-GenuineCenter-Logging/Operational>>"%hl%"
+echo HKLM:\%evc%Security-SPP-UX-Notifications/ActionCenter>>"%hl%"
+echo HKLM:\%evc%Security-UserConsentVerifier/Audit>>"%hl%"
+echo HKLM:\%evc%SecurityMitigationsBroker/Operational>>"%hl%"
+echo HKLM:\%evc%SENSE/Operational>>"%hl%"
+echo HKLM:\%evc%SenseIR/Operational>>"%hl%"
+echo HKLM:\%evc%WDAG-PolicyEvaluator-CSP/Operational>>"%hl%"
+echo HKLM:\%evc%WDAG-PolicyEvaluator-GP/Operational>>"%hl%"
+echo HKLM:\%evc%%wd%/Operational>>"%hl%"
+echo HKLM:\%evc%%wd%/WHC>>"%hl%"
+echo HKLM:\%evc%Windows Firewall With Advanced Security/ConnectionSecurity>>"%hl%"
+echo HKLM:\%smw%\%cv%\WINEVT\Channels\NIS-Driver-WFP/Diagnostic>>"%hl%"
+echo HKLM:\%spm%\Windows\%cv%\Internet Settings\Zones\3,180F>>"%hl%"
+echo HKLM:\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3,180F>>"%hl%"
+echo HKLM:\%smw%Mitigation,UserPreference>>"%hl%"
+echo HKLM:\%scc%\Session Manager\kernel,MitigationAuditOptions>>"%hl%"
+echo HKLM:\%scc%\Session Manager\kernel,MitigationOptions>>"%hl%"
+echo HKLM:\%scc%\Session Manager\kernel,KernelSEHOP%el%d>>"%hl%"
+echo HKLM:\%scc%\Session Manager\kernel,%dl%ExceptionChainValidation>>"%hl%"
+echo HKLM:\%scc%\SCMConfig,%el%SvchostMitigationPolicy>>"%hl%"
+echo HKLM:\%smpd%,AllowArchiveScanning>>"%hl%"
+echo HKLM:\%smpd%,AllowBehaviorMonitoring>>"%hl%"
+echo HKLM:\%smpd%,AllowCloudProtection>>"%hl%"
+echo HKLM:\%smpd%,AllowEmailScanning>>"%hl%"
+echo HKLM:\%smpd%,AllowFullScanOnMappedNetworkDrives>>"%hl%"
+echo HKLM:\%smpd%,AllowFullScanRemovableDriveScanning>>"%hl%"
+echo HKLM:\%smpd%,AllowIntrusionPreventionSystem>>"%hl%"
+echo HKLM:\%smpd%,AllowIOAVProtection>>"%hl%"
+echo HKLM:\%smpd%,AllowOnAccessProtection>>"%hl%"
+echo HKLM:\%smpd%,AllowRealtimeMonitoring>>"%hl%"
+echo HKLM:\%smpd%,AllowScanningNetworkFiles>>"%hl%"
+echo HKLM:\%smpd%,AllowScriptScanning>>"%hl%"
+echo HKLM:\%smpd%,AllowUserUIAccess>>"%hl%"
+echo HKLM:\%smpd%,AttackSurfaceReductionOnlyExclusions>>"%hl%"
+echo HKLM:\%smpd%,AttackSurfaceReductionRules>>"%hl%"
+echo HKLM:\%smpd%,AvgCPULoadFactor>>"%hl%"
+echo HKLM:\%smpd%,CheckForSignaturesBeforeRunningScan>>"%hl%"
+echo HKLM:\%smpd%,CloudBlockLevel>>"%hl%"
+echo HKLM:\%smpd%,CloudExtendedTimeout>>"%hl%"
+echo HKLM:\%smpd%,DaysToRetainCleanedMalware>>"%hl%"
+echo HKLM:\%smpd%,%dl%CatchupFullScan>>"%hl%"
+echo HKLM:\%smpd%,%dl%CatchupQuickScan>>"%hl%"
+echo HKLM:\%smpd%,%el%ControlledFolderAccess>>"%hl%"
+echo HKLM:\%smpd%,%el%LowCPUPriority>>"%hl%"
+echo HKLM:\%smpd%,%el%NetworkProtection>>"%hl%"
+echo HKLM:\%smpd%,PUAProtection>>"%hl%"
+echo HKLM:\%smpd%,RealTimeScanDirection>>"%hl%"
+echo HKLM:\%smpd%,ScanParameter>>"%hl%"
+echo HKLM:\%smpd%,ScheduleQuickScanTime>>"%hl%"
+echo HKLM:\%smpd%,ScheduleScanDay>>"%hl%"
+echo HKLM:\%smpd%,ScheduleScanTime>>"%hl%"
+echo HKLM:\%smpd%,SignatureUpdateInterval>>"%hl%"
+echo HKLM:\%smpd%,SubmitSamplesConsent>>"%hl%"
+echo HKLM:\%smpd%,ThreatSeverityDefaultAction>>"%hl%"
+echo HKLM:\%smps%,%dl%AccountProtectionUI>>"%hl%"
+echo HKLM:\%smps%,%dl%AppBrowserUI>>"%hl%"
+echo HKLM:\%smps%,%dl%ClearTpmButton>>"%hl%"
+echo HKLM:\%smps%,%dl%DeviceSecurityUI>>"%hl%"
+echo HKLM:\%smps%,%dl%EnhancedNotifications>>"%hl%"
+echo HKLM:\%smps%,%dl%FamilyUI>>"%hl%"
+echo HKLM:\%smps%,%dl%HealthUI>>"%hl%"
+echo HKLM:\%smps%,%dl%NetworkUI>>"%hl%"
+echo HKLM:\%smps%,%dl%Notifications>>"%hl%"
+echo HKLM:\%smps%,%dl%TpmFirmwareUpdateWarning>>"%hl%"
+echo HKLM:\%smps%,%dl%VirusUI>>"%hl%"
+echo HKLM:\%smps%,DisallowExploitProtectionOverride>>"%hl%"
+echo HKLM:\%smps%,HideRansomwareDataRecovery>>"%hl%"
+echo HKLM:\%smps%,HideSecureBoot>>"%hl%"
+echo HKLM:\%smps%,HideTPMTroubleshooting>>"%hl%"
+echo HKLM:\%smps%,HideWindowsSecurityNotificationAreaControl>>"%hl%"
+echo HKLM:\SOFTWARE\Microsoft\AMSI\Providers\{2781761E-28E0-4109-99FE-B9D127C57AFE}>>"%hl%"
+echo HKLM:\SOFTWARE\Microsoft\AMSI\Providers2\{2781761E-28E0-4109-99FE-B9D127C57AFE}>>"%hl%"
+echo HKLM:\SOFTWARE\Microsoft\AMSI\UacProviders\{2781761E-28E2-4109-99FE-B9D127C57AFE}>>"%hl%"
+echo HKLM:\%smpm%\%ss%,%el%AppInstallControl>>"%hl%"
+echo HKLM:\%smpm%\%ss%,%el%%ss%InShell>>"%hl%"
+echo HKLM:\%smpm%\%ss%,PreventOverrideForFilesInShell>>"%hl%"
+echo HKLM:\%wsc%\Device security,%dl%ClearTpmButton>>"%hl%"
+echo HKLM:\%wsc%\Device security,%dl%TpmFirmwareUpdateWarning>>"%hl%"
+echo HKLM:\%wsc%\Device security,HideSecureBoot>>"%hl%"
+echo HKLM:\%wsc%\Device security,HideTPMTroubleshooting>>"%hl%"
+echo HKLM:\%wsc%\Virus and threat protection,HideRansomwareRecovery>>"%hl%"
+echo HKLM:\%spm%\Edge,%ss%Pua%el%d>>"%hl%"
+echo HKLM:\%att%,ScanWithAntiVirus>>"%hl%"
+echo HKLM:\%scl%\*\shell\Windows%df%er>>"%hl%"
+echo HKLM:\%scl%\*\shell\Windows%df%er\Command>>"%hl%"
+echo HKLM:\%scl%\Folder\shell\Windows%df%er>>"%hl%"
+echo HKLM:\%scl%\Folder\shell\Windows%df%er\Command>>"%hl%"
+echo HKLM:\%scl%\Directory\shell\Windows%df%er>>"%hl%"
+echo HKLM:\%scl%\Directory\shell\Windows%df%er\Command>>"%hl%"
+echo HKLM:\%scs%\ConDrv,Start>>"%hl%"
+echo HKLM:\%smw%\Windows Error Reporting,%dl%d>>"%hl%"
+echo HKLM:\%scc%\WMI\Autologger\SenseAuditLogger,Start>>"%hl%"
+echo HKLM:\%ecs%,MpFC_%el%AiPlatform>>"%hl%"
+echo HKLM:\%smwd%\Features,TDTFeature%el%d>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,AiAgentProtection>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,AiAgentNetworkInspection>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,%dl%AntiSpywareRealtimeProtection>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,%dl%BehaviorMonitoring>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,%dl%IOAVProtection>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,%dl%OnAccessProtection>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,%dl%ScriptScanning>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,%dl%IntrusionPreventionSystem>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,%dl%RawWriteNotification>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,%dl%ScanOnRealtime%el%>>"%hl%"
+echo HKLM:\%smwd%\%rtp%,Oobe%el%RtpAndSigUpdate>>"%hl%"
+echo HKLM:\%smwd%\MpEngine,MpCloudBlockLevel>>"%hl%"
+echo HKLM:\%smwd%\MpEngine,MpBafsExtendedTimeout>>"%hl%"
+echo HKLM:\%smwd%\MpEngine,%el%FileHashComputation>>"%hl%"
+echo HKLM:\%smwd%\Spynet,%dl%BlockAtFirstSeen>>"%hl%"
+echo HKLM:\%smwd%\Scan,%dl%CatchupFullScan>>"%hl%"
+echo HKLM:\%smwd%\Scan,%dl%CatchupQuickScan>>"%hl%"
+echo HKLM:\%smwd%\Scan,%dl%Heuristics>>"%hl%"
+echo HKLM:\%smwd%\Scan,%dl%PackedExeScanning>>"%hl%"
+echo HKLM:\%smwd%\Scan,%dl%ReparsePointScanning>>"%hl%"
+echo HKLM:\%smwd%\Scan,%dl%RestorePoint>>"%hl%"
+echo HKLM:\%smwd%\Scan,CheckForSignaturesBeforeRunningScan>>"%hl%"
+echo HKLM:\%smwd%\Signature Updates,%dl%ScanOnUpdate>>"%hl%"
+echo HKLM:\%smwd%\Signature Updates,%dl%ScheduledSignatureUpdateOnBattery>>"%hl%"
+echo HKLM:\%smwd%\Signature Updates,%dl%UpdateOnStartupWithoutEngine>>"%hl%"
+echo HKLM:\%smwd%\Quarantine,PurgeItemsAfterDelay>>"%hl%"
+echo HKLM:\%smwd%\Exclusions,%dl%AutoExclusions>>"%hl%"
+echo HKLM:\%wdeg%\Controlled Folder Access\ProtectedFolders>>"%hl%"
+echo HKLM:\%wdeg%\Controlled Folder Access\AllowedApplications>>"%hl%"
+echo HKLM:\%smwd%\UX Configuration,%dl%PrivacyMode>>"%hl%"
+echo HKLM:\%smwd%\UX Configuration,AllowNonAdminFunctionality>>"%hl%"
+echo HKLM:\SOFTWARE\WOW6432Node\Microsoft\%wd%,%dl%AntiSpyware>>"%hl%"
+echo HKLM:\%spmwd%,%dl%SpecialRunningModes>>"%hl%"
+echo HKLM:\%spmwd%\Features,%dl%CoreService1DSTelemetry>>"%hl%"
+echo HKLM:\%spmwd%\Features,%dl%CoreServiceECSIntegration>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,AiAgentProtection>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,AiAgentNetworkInspection>>"%hl%"
+echo HKLM:\%spmwd%\%rtp%,%dl%AntiSpywareRealtimeProtection>>"%hl%"
+echo HKLM:\%spmwd%\Threats,Threats_ThreatSeverityDefaultAction>>"%hl%"
+echo HKLM:\%spmwd%\Threats\ThreatSeverityDefaultAction>>"%hl%"
+echo HKLM:\%spmp%,AiAgentProtection>>"%hl%"
+echo HKLM:\%spmp%,AiAgentNetworkInspection>>"%hl%"
+echo HKLM:\%spmp%,%dl%CoreServiceTelemetry>>"%hl%"
+echo HKLM:\%spmp%,%dl%CoreServiceECSIntegration>>"%hl%"
+echo HKLM:\%spmp%,%dl%CacheMaintenance>>"%hl%"
+echo HKLM:\%spmp%,%dl%NetworkFileAccessTimeRestoration>>"%hl%"
+echo HKLM:\%spmp%,%dl%NetworkProtectionPerfTelemetry>>"%hl%"
+echo HKLM:\%spmp%,%dl%DatagramProcessing>>"%hl%"
+echo HKLM:\%spmp%,%dl%DnsParsing>>"%hl%"
+echo HKLM:\%spmp%,%dl%DnsOverTcpParsing>>"%hl%"
+echo HKLM:\%spmp%,%dl%HttpParsing>>"%hl%"
+echo HKLM:\%spmp%,%dl%TlsParsing>>"%hl%"
+echo HKLM:\%spmp%,%dl%FtpParsing>>"%hl%"
+echo HKLM:\%spmp%,%dl%SmtpParsing>>"%hl%"
+echo HKLM:\%spmp%,%dl%SshParsing>>"%hl%"
+echo HKLM:\%spmp%,%dl%RdpParsing>>"%hl%"
+echo HKLM:\%spmp%,%dl%QuicParsing>>"%hl%"
+echo HKLM:\%spmp%,%dl%InboundConnectionFiltering>>"%hl%"
+echo HKLM:\%spmp%,%el%DnsSinkhole>>"%hl%"
+echo HKLM:\%scl%\CLSID\{195B4D07-3DE2-4744-BBF2-D90121AE785B}>>"%hl%"
+echo HKLM:\SOFTWARE\WOW6432Node\Classes\CLSID\{195B4D07-3DE2-4744-BBF2-D90121AE785B}>>"%hl%"
+echo HKLM:\%scl%\CLSID\{2781761E-28E0-4109-99FE-B9D127C57AFE}>>"%hl%"
+echo HKLM:\%scl%\CLSID\{2781761E-28E0-4109-99FE-B9D127C57AFE}\InprocServer32>>"%hl%"
+echo HKLM:\SOFTWARE\WOW6432Node\Classes\CLSID\{2781761E-28E0-4109-99FE-B9D127C57AFE}>>"%hl%"
+echo HKLM:\SOFTWARE\WOW6432Node\Classes\CLSID\{2781761E-28E0-4109-99FE-B9D127C57AFE}\InprocServer32>>"%hl%"
+echo HKLM:\%scl%\CLSID\{6CED0DAA-4CDE-49C9-BA3A-AE163DC3D7AF}>>"%hl%"
+echo HKLM:\%scl%\CLSID\{F2102C37-90C3-450C-B3F6-92BE1693BDF2}>>"%hl%"
+echo HKLM:\SOFTWARE\WOW6432Node\Classes\CLSID\{F2102C37-90C3-450C-B3F6-92BE1693BDF2}>>"%hl%"
 exit /b 
 
 :LoadUsers
@@ -1666,6 +1802,12 @@ for /f "tokens=7 delims=\" %%a in ('%rq% "%plist%" 2^>nul ^| %findstr% /R /C:"S-
 	if "!hive!"=="1" if defined sidpath call set "sidpath=%%sidpath%%"
 	if "!hive!"=="1" if defined sidpath %rl% "HKU\!sid!" "!sidpath!\NTUSER.DAT">nul 2>&1 && (
 		echo. !LoadedUsers! | %find% " !sid! ">nul 2>&1 || set "LoadedUsers=!LoadedUsers! !sid!"
+	)
+)
+%rq% "HKU\DefaultUser">nul 2>&1
+if not "!errorlevel!"=="0" if exist "%sys%:\Users\Default\NTUSER.DAT" (
+	%rl% "HKU\DefaultUser" "%sys%:\Users\Default\NTUSER.DAT">nul 2>&1 && (
+		echo. !LoadedUsers! | %find% " DefaultUser ">nul 2>&1 || set "LoadedUsers=!LoadedUsers! DefaultUser"
 	)
 )
 if defined LoadedUsers (for /f "tokens=*" %%L in ("!LoadedUsers!") do (endlocal & set "LoadedUsers=%%L")) else (endlocal)
@@ -1683,29 +1825,33 @@ for /f "tokens=7 delims=\" %%a in ('%rq% "%plist%" 2^>nul ^| %findstr% /R /C:"S-
 	%ifdef% Policies call :PoliciesHKU %%a
 	%ifdef% Registry call :RegistryHKU %%a
 )
+%rq% "HKU\DefaultUser">nul 2>&1 && (
+	%ifdef% Policies call :PoliciesHKU DefaultUser
+	%ifdef% Registry call :RegistryHKU DefaultUser
+)
 exit /b
 
 :UserPolList
 setlocal
 %ifdef% ForRestore set NotDisableSecHealth=
-echo %smw%\%cv%\Policies\Attachments;SaveZoneInformation;DWORD;^1>"%temp%\%ASN%user.txt"
-echo %smw%\%cv%\Policies\Attachments;HideZoneInfoOnProperties;DWORD;^1>>"%temp%\%ASN%user.txt"
-echo %smw%\%cv%\Policies\Attachments;ScanWithAntiVirus;DWORD;^1>>"%temp%\%ASN%user.txt"
-echo %smw%\%cv%\Policies\Associations;DefaultFileTypeRisk;DWORD;615^2>>"%temp%\%ASN%user.txt"
-echo %spm%\Edge;%ss%%el%d;DWORD;^0>>"%temp%\%ASN%user.txt"
-echo %spm%\Edge;%ss%Pua%el%d;DWORD;^0>>"%temp%\%ASN%user.txt"
-echo %spm%\Edge;PreventOverride;DWORD;^0>>"%temp%\%ASN%user.txt"
-echo %spm%\Windows\%cv%\Internet Settings\Zones\3;180F;DWORD;^0>>"%temp%\%ASN%user.txt"
-echo %spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3;180F;DWORD;^0>>"%temp%\%ASN%user.txt"
+echo %att%;SaveZoneInformation;DWORD;^1>"%up%"
+echo %att%;HideZoneInfoOnProperties;DWORD;^1>>"%up%"
+echo %att%;ScanWithAntiVirus;DWORD;^1>>"%up%"
+echo %smw%\%cv%\Policies\Associations;DefaultFileTypeRisk;DWORD;615^2>>"%up%"
+echo %spm%\Edge;%ss%%el%d;DWORD;^0>>"%up%"
+echo %spm%\Edge;%ss%Pua%el%d;DWORD;^0>>"%up%"
+echo %spm%\Edge;PreventOverride;DWORD;^0>>"%up%"
+echo %spm%\Windows\%cv%\Internet Settings\Zones\3;180F;DWORD;^0>>"%up%"
+echo %spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3;180F;DWORD;^0>>"%up%"
 %ifNdef% ForRestore %ifNdef% Registry goto :EndUserPolList
-echo %smw%\%cv%\AppHost;%el%WebContentEvaluation;DWORD;^0>>"%temp%\%ASN%user.txt"
-echo %smw%\%cv%\AppHost;PreventOverride;DWORD;^0>>"%temp%\%ASN%user.txt"
-echo Software\Microsoft\Edge\%ss%%el%d;;DWORD;^0>>"%temp%\%ASN%user.txt"
-echo Software\Microsoft\Edge\%ss%Pua%el%d;;DWORD;^0>>"%temp%\%ASN%user.txt"
-echo %smw% Security Health\State;AppAndBrowser_Edge%ss%Off;DWORD;^1>>"%temp%\%ASN%user.txt"
-echo %smw% Security Health\State;AppAndBrowser_StoreApps%ss%Off;DWORD;^1>>"%temp%\%ASN%user.txt"
-echo %smw% Security Health\State;AppAndBrowser_Pua%ss%Off;DWORD;^1>>"%temp%\%ASN%user.txt"
-%ifNdef% NotDisableSecHealth echo %smw%\%cv%\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance;%el%d;DWORD;^0>>"%temp%\%ASN%user.txt"
+echo %ah%;%el%WebContentEvaluation;DWORD;^0>>"%up%"
+echo %ah%;PreventOverride;DWORD;^0>>"%up%"
+echo Software\Microsoft\Edge\%ss%%el%d;;DWORD;^0>>"%up%"
+echo Software\Microsoft\Edge\%ss%Pua%el%d;;DWORD;^0>>"%up%"
+echo %shs%;AppAndBrowser_Edge%ss%Off;DWORD;^1>>"%up%"
+echo %shs%;AppAndBrowser_StoreApps%ss%Off;DWORD;^1>>"%up%"
+echo %shs%;AppAndBrowser_Pua%ss%Off;DWORD;^1>>"%up%"
+%ifNdef% NotDisableSecHealth echo %ntf%;%el%d;DWORD;^0>>"%up%"
 :EndUserPolList
 endlocal
 exit /b 
@@ -1719,424 +1865,500 @@ setlocal
 	set DisableCIPolicies=1
 	set DisableAppLocker=1
 )
-echo SOFTWARE\Microsoft\%wd%;DisableAntiSpyware;DWORD;^1>"%temp%\%ASN%machine.txt"
-echo SOFTWARE\Microsoft\%wd%;DisableAntiVirus;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo SOFTWARE\Microsoft\%wd%\Real-Time Protection;DisableRealtimeMonitoring;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo SOFTWARE\Microsoft\%wd%\Real-Time Protection;DpaDisabled;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo SOFTWARE\Microsoft\%wd%\Real-Time Protection;DisableArchiveScanning;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo SOFTWARE\Policies\Microsoft\%wd%;DisableAntiSpyware;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo SOFTWARE\Policies\Microsoft\%wd%;DisableAntiVirus;DWORD;^1>>"%temp%\%ASN%machine.txt"
+echo SOFTWARE\Microsoft\%wd%;DisableAntiSpyware;DWORD;^1>"%mp%"
+echo SOFTWARE\Microsoft\%wd%;DisableAntiVirus;DWORD;^1>>"%mp%"
+echo SOFTWARE\Microsoft\%wd%\%rtp%;DisableRealtimeMonitoring;DWORD;^1>>"%mp%"
+echo SOFTWARE\Microsoft\%wd%\%rtp%;DpaDisabled;DWORD;^1>>"%mp%"
+echo SOFTWARE\Microsoft\%wd%\%rtp%;DisableArchiveScanning;DWORD;^1>>"%mp%"
+echo SOFTWARE\Policies\Microsoft\%wd%;DisableAntiSpyware;DWORD;^1>>"%mp%"
+echo SOFTWARE\Policies\Microsoft\%wd%;DisableAntiVirus;DWORD;^1>>"%mp%"
 %ifNdef% ForRestore %ifNdef% Policies goto :EndRealMachinePolList
 %ifNdef% NotDisableSecHealth (
-	echo %spmwd% Security Center\Account protection;UILockdown;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %spmwd% Security Center\Device performance and health;UILockdown;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %spmwd% Security Center\Family options;UILockdown;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %spmwd% Security Center\Firewall and network protection;UILockdown;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %spmwd% Security Center\Notifications;%dl%Notifications;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %spmwd%\UX Configuration;UILockdown;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %spmwd%\UX Configuration;Notification_Suppress;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %spmwd%\UX Configuration;SuppressRebootNotification;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;%dl%AccountProtectionUI;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;%dl%AppBrowserUI;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;%dl%ClearTpmButton;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;%dl%DeviceSecurityUI;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;%dl%EnhancedNotifications;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;%dl%FamilyUI;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;%dl%HealthUI;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;%dl%NetworkUI;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;%dl%Notifications;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;%dl%TpmFirmwareUpdateWarning;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;%dl%VirusUI;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;DisallowExploitProtectionOverride;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;HideRansomwareDataRecovery;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;HideSecureBoot;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;HideTPMTroubleshooting;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smpm%\Windows%df%erSecurityCenter;HideWindowsSecurityNotificationAreaControl;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %spmwd% Security Center\Device security;%dl%ClearTpmButton;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %spmwd% Security Center\Device security;%dl%TpmFirmwareUpdateWarning;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %spmwd% Security Center\Device security;HideSecureBoot;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %spmwd% Security Center\Device security;HideTPMTroubleshooting;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %spmwd% Security Center\Virus and threat protection;HideRansomwareRecovery;DWORD;^1>>"%temp%\%ASN%machine.txt"
+	echo %wsc%\Account protection;UILockdown;DWORD;^1>>"%mp%"
+	echo %wsc%\Device performance and health;UILockdown;DWORD;^1>>"%mp%"
+	echo %wsc%\Family options;UILockdown;DWORD;^1>>"%mp%"
+	echo %wsc%\Firewall and network protection;UILockdown;DWORD;^1>>"%mp%"
+	echo %wsc%\Notifications;%dl%Notifications;DWORD;^1>>"%mp%"
+	echo %spmwd%\UX Configuration;UILockdown;DWORD;^1>>"%mp%"
+	echo %spmwd%\UX Configuration;Notification_Suppress;DWORD;^1>>"%mp%"
+	echo %spmwd%\UX Configuration;SuppressRebootNotification;DWORD;^1>>"%mp%"
+	echo %smps%;%dl%AccountProtectionUI;DWORD;^1>>"%mp%"
+	echo %smps%;%dl%AppBrowserUI;DWORD;^1>>"%mp%"
+	echo %smps%;%dl%ClearTpmButton;DWORD;^1>>"%mp%"
+	echo %smps%;%dl%DeviceSecurityUI;DWORD;^1>>"%mp%"
+	echo %smps%;%dl%EnhancedNotifications;DWORD;^1>>"%mp%"
+	echo %smps%;%dl%FamilyUI;DWORD;^1>>"%mp%"
+	echo %smps%;%dl%HealthUI;DWORD;^1>>"%mp%"
+	echo %smps%;%dl%NetworkUI;DWORD;^1>>"%mp%"
+	echo %smps%;%dl%Notifications;DWORD;^1>>"%mp%"
+	echo %smps%;%dl%TpmFirmwareUpdateWarning;DWORD;^1>>"%mp%"
+	echo %smps%;%dl%VirusUI;DWORD;^1>>"%mp%"
+	echo %smps%;DisallowExploitProtectionOverride;DWORD;^1>>"%mp%"
+	echo %smps%;HideRansomwareDataRecovery;DWORD;^1>>"%mp%"
+	echo %smps%;HideSecureBoot;DWORD;^1>>"%mp%"
+	echo %smps%;HideTPMTroubleshooting;DWORD;^1>>"%mp%"
+	echo %smps%;HideWindowsSecurityNotificationAreaControl;DWORD;^1>>"%mp%"
+	echo %wsc%\Device security;%dl%ClearTpmButton;DWORD;^1>>"%mp%"
+	echo %wsc%\Device security;%dl%TpmFirmwareUpdateWarning;DWORD;^1>>"%mp%"
+	echo %wsc%\Device security;HideSecureBoot;DWORD;^1>>"%mp%"
+	echo %wsc%\Device security;HideTPMTroubleshooting;DWORD;^1>>"%mp%"
+	echo %wsc%\Virus and threat protection;HideRansomwareRecovery;DWORD;^1>>"%mp%"
 )
-%ifNdef% NotHideSystray echo %spmwd% Security Center\Systray;HideSystray;DWORD;^1>>"%temp%\%ASN%machine.txt"
-%ifdef% DisableCIPolicies echo %spmwd% Security Center\Device security;UILockdown;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd% Security Center\App and Browser protection;UILockdown;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd% Security Center\Virus and threat protection;UILockdown;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spm%\MicrosoftEdge\PhishingFilter;%el%dV9;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\MicrosoftEdge\PhishingFilter;PreventOverrideAppRepUnknown;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\MRT;DontOfferThroughWUAU;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spm%\MRT;DontReportInfectionInformation;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spm%\Windows\DeviceGuard;%el%VirtualizationBasedSecurity;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\Windows\DeviceGuard;HVCIMATRequired;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\Windows\System;%el%%ss%;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\Windows\WTDS\Components;NotifyMalicious;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\Windows\WTDS\Components;NotifyPasswordReuse;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\Windows\WTDS\Components;NotifyUnsafeApp;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\Windows\WTDS\Components;Service%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\Windows\%cv%\Internet Settings\Zones\3;180F;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3;180F;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd% Security Center\App and Browser protection;DisallowExploitProtectionOverride;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%;%dl%AntiSpyware;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%;%dl%LocalAdminMerge;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%;%dl%RoutinelyTakingAction;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%;AllowFastServiceStartup;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%;PUAProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%;RandomizeScheduleTaskTimes;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%;ServiceKeepAlive;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Exclusions;%dl%AutoExclusions;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\MpEngine;%el%FileHashComputation;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\MpEngine;MpBafsExtendedTimeout;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\MpEngine;MpCloudBlockLevel;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\MpEngine;Mp%el%Pus;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\NIS\Consumers\IPS;%dl%ProtocolRecognition;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\NIS\Consumers\IPS;%dl%SignatureRetirement;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\NIS\Consumers\IPS;ThrottleDetectionEventsRate;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowArchiveScanning;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowBehaviorMonitoring;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowCloudProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowDatagramProcessingOnWinServer;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowEmailScanning;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowFullScanOnMappedNetworkDrives;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowFullScanRemovableDriveScanning;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowIOAVProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowIntrusionPreventionSystem;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowNetworkProtectionDownLevel;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowNetworkProtectionOnWinServer;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowOnAccessProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowRealtimeMonitoring;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowScanningNetworkFiles;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowScriptScanning;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AllowUserUIAccess;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;ASRRules;SZ;>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;AvgCPULoadFactor;DWORD;^5>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;CheckForSignaturesBeforeRunningScan;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;CloudBlockLevel;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;CloudExtendedTimeout;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;DaysToRetainCleanedMalware;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;%dl%CatchupFullScan;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;%dl%CatchupQuickScan;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;%dl%LocalAdminMerge;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;%el%ControlledFolderAccess;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;%el%LowCPUPriority;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;%el%NetworkProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;PUAProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;RealTimeScanDirection;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;ScanParameter;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;ScheduleQuickScanTime;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;ScheduleScanDay;DWORD;^8>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;ScheduleScanTime;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;SecurityIntelligenceLocation;SZ;>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;SignatureUpdateFallbackOrder;SZ;>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;SignatureUpdateFileSharesSources;SZ;>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;SignatureUpdateInterval;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Policy Manager;SubmitSamplesConsent;DWORD;^2>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;%dl%BehaviorMonitoring;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;%dl%InformationProtectionControl;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;%dl%IntrusionPreventionSystem;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;%dl%IOAVProtection;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;%dl%OnAccessProtection;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;%dl%RawWriteNotification;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;%dl%RealtimeMonitoring;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;%dl%ScanOnRealtime%el%;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;%dl%ScriptScanning;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;LocalSettingOverride%dl%BehaviorMonitoring;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;LocalSettingOverride%dl%IntrusionPreventionSystem;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;LocalSettingOverride%dl%IOAVProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;LocalSettingOverride%dl%OnAccessProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;LocalSettingOverride%dl%RealtimeMonitoring;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;LocalSettingOverrideRealtimeScanDirection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;RealtimeScanDirection;DWORD;^2>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Reporting;%dl%EnhancedNotifications;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Reporting;%dl%GenericRePorts;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Reporting;WppTracingComponents;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Reporting;WppTracingLevel;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;%dl%ArchiveScanning;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;%dl%CatchupFullScan;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;%dl%CatchupQuickScan;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;%dl%EmailScanning;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;%dl%Heuristics;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;%dl%RemovableDriveScanning;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;%dl%ReparsePointScanning;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;%dl%RestorePoint;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;%dl%ScanningMappedNetworkDrivesForFullScan;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;%dl%ScanningNetworkFiles;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;LowCpuPriority;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;ScanOnlyIfIdle;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Signature Updates;%dl%ScanOnUpdate;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Signature Updates;%dl%ScheduledSignatureUpdateOnBattery;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Signature Updates;%dl%UpdateOnStartupWithoutEngine;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Signature Updates;ForceUpdateFromMU;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Signature Updates;RealtimeSignatureDelivery;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Signature Updates;ScheduleTime;DWORD;144^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Signature Updates;Signature%dl%Notification;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Signature Updates;SignatureUpdateCatchupInterval;DWORD;^2>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Signature Updates;UpdateOnStartUp;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\%ss%;ConfigureAppInstallControl;SZ;Anywhere>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\%ss%;ConfigureAppInstallControl%el%d;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Spynet;%dl%BlockAtFirstSeen;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Spynet;LocalSettingOverrideSpynetReporting;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Spynet;SpynetReporting;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Spynet;SubmitSamplesConsent;DWORD;^2>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\%wd% Exploit Guard\ASR;ExploitGuard_ASR_Rules;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\%wd% Exploit Guard\Controlled Folder Access;%el%ControlledFolderAccess;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\%wd% Exploit Guard\Network Protection;%el%NetworkProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowArchiveScanning;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowBehaviorMonitoring;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowCloudProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowEmailScanning;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowFullScanOnMappedNetworkDrives;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowFullScanRemovableDriveScanning;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowIntrusionPreventionSystem;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowIOAVProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowOnAccessProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowRealtimeMonitoring;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowScanningNetworkFiles;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowScriptScanning;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AllowUserUIAccess;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AttackSurfaceReductionOnlyExclusions;SZ;>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AttackSurfaceReductionRules;SZ;>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;AvgCPULoadFactor;DWORD;^5>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;CheckForSignaturesBeforeRunningScan;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;CloudBlockLevel;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;CloudExtendedTimeout;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;DaysToRetainCleanedMalware;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;%dl%CatchupFullScan;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;%dl%CatchupQuickScan;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;%el%ControlledFolderAccess;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;%el%LowCPUPriority;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;%el%NetworkProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;PUAProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;RealTimeScanDirection;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;ScanParameter;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;ScheduleQuickScanTime;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;ScheduleScanDay;DWORD;^8>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;ScheduleScanTime;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;SignatureUpdateInterval;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;SubmitSamplesConsent;DWORD;^2>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%df%er;ThreatSeverityDefaultAction;SZ;>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%ss%;%el%AppInstallControl;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%ss%;%el%%ss%InShell;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smpm%\%ss%;PreventOverrideForFilesInShell;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\Edge;%ss%%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\Edge;%ss%Pua%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spm%\Edge;PreventOverride;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\Policies\Attachments;ScanWithAntiVirus;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Quarantine;PurgeItemsAfterDelay;DWORD;^30>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Quarantine;LocalSettingOverridePurgeItemsAfterDelay;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Device Control;DefaultEnforcement;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Features;DeviceControl%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Features;PassiveRemediation;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Features;TDTFeature%el%d;DWORD;^2>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\MpEngine;%dl%GradualRelease;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\NIS;%dl%DatagramProcessing;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\NIS;%dl%ProtocolRecognition;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\NIS;AllowSwitchToAsyncInspection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\NIS;%el%ConvertWarnToBlock;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;%dl%AsyncScanOnOpen;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;IOAVMaxSize;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Real-Time Protection;Oobe%el%RtpAndSigUpdate;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Remediation\Behavioral Network Blocks\Brute Force Protection;BruteForceProtectionConfiguredState;DWORD;^4>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Remediation\Behavioral Network Blocks\Remote Encryption Protection;RemoteEncryptionProtectionConfiguredState;DWORD;^4>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;%dl%PackedExeScanning;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;AllowPause;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;ArchiveMaxDepth;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;ArchiveMaxSize;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;AvgCPULoadFactor;DWORD;^5>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;CheckForSignaturesBeforeRunningScan;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;LocalSettingOverrideAvgCPULoadFactor;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;LocalSettingOverrideScanParameters;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;LocalSettingOverrideScheduleDay;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;LocalSettingOverrideScheduleQuickScanTime;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;LocalSettingOverrideScheduleTime;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;QuickScanIncludeExclusions;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %spmwd%\Scan;ThrottleForScheduledScanOnly;DWORD;^0>>"%temp%\%ASN%machine.txt"
+%ifNdef% NotHideSystray echo %wsc%\Systray;HideSystray;DWORD;^1>>"%mp%"
+%ifdef% DisableCIPolicies echo %wsc%\Device security;UILockdown;DWORD;^1>>"%mp%"
+echo %wsc%\App and Browser protection;UILockdown;DWORD;^1>>"%mp%"
+echo %wsc%\Virus and threat protection;UILockdown;DWORD;^1>>"%mp%"
+echo %spm%\MicrosoftEdge\PhishingFilter;%el%dV9;DWORD;^0>>"%mp%"
+echo %spm%\MicrosoftEdge\PhishingFilter;PreventOverrideAppRepUnknown;DWORD;^0>>"%mp%"
+echo %spm%\MRT;DontOfferThroughWUAU;DWORD;^1>>"%mp%"
+echo %spm%\MRT;DontReportInfectionInformation;DWORD;^1>>"%mp%"
+echo %spm%\Windows\DeviceGuard;ConfigureSystemGuardLaunch;DWORD;^2>>"%mp%"
+echo %spm%\Windows\DeviceGuard;%el%VirtualizationBasedSecurity;DWORD;^0>>"%mp%"
+echo %spm%\Windows\DeviceGuard;HVCIMATRequired;DWORD;^0>>"%mp%"
+echo %spm%\Windows\DeviceGuard;RequirePlatformSecurityFeatures;DWORD;^0>>"%mp%"
+echo %spm%\Windows\System;%el%%ss%;DWORD;^0>>"%mp%"
+echo %spm%\Windows\WTDS\Components;NotifyMalicious;DWORD;^0>>"%mp%"
+echo %spm%\Windows\WTDS\Components;NotifyPasswordReuse;DWORD;^0>>"%mp%"
+echo %spm%\Windows\WTDS\Components;NotifyUnsafeApp;DWORD;^0>>"%mp%"
+echo %spm%\Windows\WTDS\Components;Service%el%d;DWORD;^0>>"%mp%"
+echo %spm%\Windows\%cv%\Internet Settings\Zones\3;180F;DWORD;^0>>"%mp%"
+echo %spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3;180F;DWORD;^0>>"%mp%"
+echo %wsc%\App and Browser protection;DisallowExploitProtectionOverride;DWORD;^1>>"%mp%"
+echo %spmwd%;%dl%AntiSpyware;DWORD;^1>>"%mp%"
+echo %spmwd%;%dl%LocalAdminMerge;DWORD;^1>>"%mp%"
+echo %spmwd%;%dl%RoutinelyTakingAction;DWORD;^1>>"%mp%"
+echo %spmwd%;AllowFastServiceStartup;DWORD;^0>>"%mp%"
+echo %spmwd%;PUAProtection;DWORD;^0>>"%mp%"
+echo %spmwd%;RandomizeScheduleTaskTimes;DWORD;^0>>"%mp%"
+echo %spmwd%;ServiceKeepAlive;DWORD;^0>>"%mp%"
+echo %spmwd%\Exclusions;%dl%AutoExclusions;DWORD;^1>>"%mp%"
+echo %spmwd%\Exclusions;HideExclusionsFromLocalAdmins;DWORD;^0>>"%mp%"
+echo %spmwd%\Exclusions;HideExclusionsFromLocalUsers;DWORD;^0>>"%mp%"
+echo %spmwd%\MpEngine;%el%FileHashComputation;DWORD;^0>>"%mp%"
+echo %spmwd%\MpEngine;MpBafsExtendedTimeout;DWORD;^0>>"%mp%"
+echo %spmwd%\MpEngine;MpCloudBlockLevel;DWORD;^0>>"%mp%"
+echo %spmwd%\MpEngine;Mp%el%Pus;DWORD;^0>>"%mp%"
+echo %spmwd%\NIS\Consumers\IPS;%dl%ProtocolRecognition;DWORD;^1>>"%mp%"
+echo %spmwd%\NIS\Consumers\IPS;%dl%SignatureRetirement;DWORD;^1>>"%mp%"
+echo %spmwd%\NIS\Consumers\IPS;ThrottleDetectionEventsRate;DWORD;^0>>"%mp%"
+echo %spmp%;AllowArchiveScanning;DWORD;^0>>"%mp%"
+echo %spmp%;AllowBehaviorMonitoring;DWORD;^0>>"%mp%"
+echo %spmp%;AllowCloudProtection;DWORD;^0>>"%mp%"
+echo %spmp%;AllowDatagramProcessingOnWinServer;DWORD;^0>>"%mp%"
+echo %spmp%;AllowEmailScanning;DWORD;^0>>"%mp%"
+echo %spmp%;AllowFullScanOnMappedNetworkDrives;DWORD;^0>>"%mp%"
+echo %spmp%;AllowFullScanRemovableDriveScanning;DWORD;^0>>"%mp%"
+echo %spmp%;AllowIOAVProtection;DWORD;^0>>"%mp%"
+echo %spmp%;AllowIntrusionPreventionSystem;DWORD;^0>>"%mp%"
+echo %spmp%;AllowNetworkProtectionDownLevel;DWORD;^0>>"%mp%"
+echo %spmp%;AllowNetworkProtectionOnWinServer;DWORD;^0>>"%mp%"
+echo %spmp%;AllowOnAccessProtection;DWORD;^0>>"%mp%"
+echo %spmp%;AllowRealtimeMonitoring;DWORD;^0>>"%mp%"
+echo %spmp%;AllowScanningNetworkFiles;DWORD;^0>>"%mp%"
+echo %spmp%;AllowScriptScanning;DWORD;^0>>"%mp%"
+echo %spmp%;AllowUserUIAccess;DWORD;^1>>"%mp%"
+echo %spmp%;ASRRules;SZ;>>"%mp%"
+echo %spmp%;AvgCPULoadFactor;DWORD;^5>>"%mp%"
+echo %spmp%;CheckForSignaturesBeforeRunningScan;DWORD;^0>>"%mp%"
+echo %spmp%;CloudBlockLevel;DWORD;^0>>"%mp%"
+echo %spmp%;CloudExtendedTimeout;DWORD;^0>>"%mp%"
+echo %spmp%;DaysToRetainCleanedMalware;DWORD;^0>>"%mp%"
+echo %spmp%;%dl%CatchupFullScan;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%CatchupQuickScan;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%LocalAdminMerge;DWORD;^1>>"%mp%"
+echo %spmp%;%el%ControlledFolderAccess;DWORD;^0>>"%mp%"
+echo %spmp%;%el%LowCPUPriority;DWORD;^1>>"%mp%"
+echo %spmp%;%el%NetworkProtection;DWORD;^0>>"%mp%"
+echo %spmp%;PUAProtection;DWORD;^0>>"%mp%"
+echo %spmp%;RealTimeScanDirection;DWORD;^1>>"%mp%"
+echo %spmp%;ScanParameter;DWORD;^1>>"%mp%"
+echo %spmp%;ScheduleQuickScanTime;DWORD;^0>>"%mp%"
+echo %spmp%;ScheduleScanDay;DWORD;^8>>"%mp%"
+echo %spmp%;ScheduleScanTime;DWORD;^0>>"%mp%"
+echo %spmp%;SecurityIntelligenceLocation;SZ;>>"%mp%"
+echo %spmp%;SignatureUpdateFallbackOrder;SZ;>>"%mp%"
+echo %spmp%;SignatureUpdateFileSharesSources;SZ;>>"%mp%"
+echo %spmp%;SignatureUpdateInterval;DWORD;^0>>"%mp%"
+echo %spmp%;SubmitSamplesConsent;DWORD;^2>>"%mp%"
+echo %spmwd%\%rtp%;%dl%BehaviorMonitoring;DWORD;^1>>"%mp%"
+echo %spmwd%\%rtp%;%dl%InformationProtectionControl;DWORD;^1>>"%mp%"
+echo %spmwd%\%rtp%;%dl%IntrusionPreventionSystem;DWORD;^1>>"%mp%"
+echo %spmwd%\%rtp%;%dl%IOAVProtection;DWORD;^1>>"%mp%"
+echo %spmwd%\%rtp%;%dl%OnAccessProtection;DWORD;^1>>"%mp%"
+echo %spmwd%\%rtp%;%dl%RawWriteNotification;DWORD;^1>>"%mp%"
+echo %spmwd%\%rtp%;%dl%RealtimeMonitoring;DWORD;^1>>"%mp%"
+echo %spmwd%\%rtp%;%dl%ScanOnRealtime%el%;DWORD;^1>>"%mp%"
+echo %spmwd%\%rtp%;%dl%ScriptScanning;DWORD;^1>>"%mp%"
+echo %spmwd%\%rtp%;LocalSettingOverride%dl%BehaviorMonitoring;DWORD;^0>>"%mp%"
+echo %spmwd%\%rtp%;LocalSettingOverride%dl%IntrusionPreventionSystem;DWORD;^0>>"%mp%"
+echo %spmwd%\%rtp%;LocalSettingOverride%dl%IOAVProtection;DWORD;^0>>"%mp%"
+echo %spmwd%\%rtp%;LocalSettingOverride%dl%OnAccessProtection;DWORD;^0>>"%mp%"
+echo %spmwd%\%rtp%;LocalSettingOverride%dl%RealtimeMonitoring;DWORD;^0>>"%mp%"
+echo %spmwd%\%rtp%;LocalSettingOverrideRealtimeScanDirection;DWORD;^0>>"%mp%"
+echo %spmwd%\%rtp%;RealtimeScanDirection;DWORD;^2>>"%mp%"
+echo %spmwd%\Reporting;%dl%EnhancedNotifications;DWORD;^1>>"%mp%"
+echo %spmwd%\Reporting;%dl%GenericRePorts;DWORD;^1>>"%mp%"
+echo %spmwd%\Reporting;WppTracingComponents;DWORD;^0>>"%mp%"
+echo %spmwd%\Reporting;WppTracingLevel;DWORD;^0>>"%mp%"
+echo %spmwd%\Scan;%dl%ArchiveScanning;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;%dl%CatchupFullScan;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;%dl%CatchupQuickScan;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;%dl%EmailScanning;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;%dl%Heuristics;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;%dl%RemovableDriveScanning;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;%dl%ReparsePointScanning;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;%dl%RestorePoint;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;%dl%ScanningMappedNetworkDrivesForFullScan;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;%dl%ScanningNetworkFiles;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;LowCpuPriority;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;ScanOnlyIfIdle;DWORD;^1>>"%mp%"
+echo %spmwd%\Signature Updates;%dl%ScanOnUpdate;DWORD;^1>>"%mp%"
+echo %spmwd%\Signature Updates;%dl%ScheduledSignatureUpdateOnBattery;DWORD;^1>>"%mp%"
+echo %spmwd%\Signature Updates;%dl%UpdateOnStartupWithoutEngine;DWORD;^1>>"%mp%"
+echo %spmwd%\Signature Updates;ForceUpdateFromMU;DWORD;^0>>"%mp%"
+echo %spmwd%\Signature Updates;RealtimeSignatureDelivery;DWORD;^0>>"%mp%"
+echo %spmwd%\Signature Updates;ScheduleTime;DWORD;144^0>>"%mp%"
+echo %spmwd%\Signature Updates;Signature%dl%Notification;DWORD;^1>>"%mp%"
+echo %spmwd%\Signature Updates;SignatureUpdateCatchupInterval;DWORD;^2>>"%mp%"
+echo %spmwd%\Signature Updates;UpdateOnStartUp;DWORD;^0>>"%mp%"
+echo %spmwd%\%ss%;ConfigureAppInstallControl;SZ;Anywhere>>"%mp%"
+echo %spmwd%\%ss%;ConfigureAppInstallControl%el%d;DWORD;^1>>"%mp%"
+echo %spmwd%\Spynet;%dl%BlockAtFirstSeen;DWORD;^1>>"%mp%"
+echo %spmwd%\Spynet;LocalSettingOverrideSpynetReporting;DWORD;^0>>"%mp%"
+echo %spmwd%\Spynet;SpynetReporting;DWORD;^0>>"%mp%"
+echo %spmwd%\Spynet;SubmitSamplesConsent;DWORD;^2>>"%mp%"
+echo %spweg%\ASR;ExploitGuard_ASR_Rules;DWORD;^0>>"%mp%"
+echo %spweg%\Controlled Folder Access;%el%ControlledFolderAccess;DWORD;^0>>"%mp%"
+echo %spweg%\Network Protection;%el%NetworkProtection;DWORD;^0>>"%mp%"
+echo %smpd%;AllowArchiveScanning;DWORD;^0>>"%mp%"
+echo %smpd%;AllowBehaviorMonitoring;DWORD;^0>>"%mp%"
+echo %smpd%;AllowCloudProtection;DWORD;^0>>"%mp%"
+echo %smpd%;AllowEmailScanning;DWORD;^0>>"%mp%"
+echo %smpd%;AllowFullScanOnMappedNetworkDrives;DWORD;^0>>"%mp%"
+echo %smpd%;AllowFullScanRemovableDriveScanning;DWORD;^0>>"%mp%"
+echo %smpd%;AllowIntrusionPreventionSystem;DWORD;^0>>"%mp%"
+echo %smpd%;AllowIOAVProtection;DWORD;^0>>"%mp%"
+echo %smpd%;AllowOnAccessProtection;DWORD;^0>>"%mp%"
+echo %smpd%;AllowRealtimeMonitoring;DWORD;^0>>"%mp%"
+echo %smpd%;AllowScanningNetworkFiles;DWORD;^0>>"%mp%"
+echo %smpd%;AllowScriptScanning;DWORD;^0>>"%mp%"
+echo %smpd%;AllowUserUIAccess;DWORD;^1>>"%mp%"
+echo %smpd%;AttackSurfaceReductionOnlyExclusions;SZ;>>"%mp%"
+echo %smpd%;AttackSurfaceReductionRules;SZ;>>"%mp%"
+echo %smpd%;AvgCPULoadFactor;DWORD;^5>>"%mp%"
+echo %smpd%;CheckForSignaturesBeforeRunningScan;DWORD;^0>>"%mp%"
+echo %smpd%;CloudBlockLevel;DWORD;^0>>"%mp%"
+echo %smpd%;CloudExtendedTimeout;DWORD;^0>>"%mp%"
+echo %smpd%;DaysToRetainCleanedMalware;DWORD;^0>>"%mp%"
+echo %smpd%;%dl%CatchupFullScan;DWORD;^1>>"%mp%"
+echo %smpd%;%dl%CatchupQuickScan;DWORD;^1>>"%mp%"
+echo %smpd%;%el%ControlledFolderAccess;DWORD;^0>>"%mp%"
+echo %smpd%;%el%LowCPUPriority;DWORD;^1>>"%mp%"
+echo %smpd%;%el%NetworkProtection;DWORD;^0>>"%mp%"
+echo %smpd%;PUAProtection;DWORD;^0>>"%mp%"
+echo %smpd%;RealTimeScanDirection;DWORD;^1>>"%mp%"
+echo %smpd%;ScanParameter;DWORD;^1>>"%mp%"
+echo %smpd%;ScheduleQuickScanTime;DWORD;^0>>"%mp%"
+echo %smpd%;ScheduleScanDay;DWORD;^8>>"%mp%"
+echo %smpd%;ScheduleScanTime;DWORD;^0>>"%mp%"
+echo %smpd%;SignatureUpdateInterval;DWORD;^0>>"%mp%"
+echo %smpd%;SubmitSamplesConsent;DWORD;^2>>"%mp%"
+echo %smpd%;ThreatSeverityDefaultAction;SZ;>>"%mp%"
+echo %smpm%\%ss%;%el%AppInstallControl;DWORD;^0>>"%mp%"
+echo %smpm%\%ss%;%el%%ss%InShell;DWORD;^0>>"%mp%"
+echo %smpm%\%ss%;PreventOverrideForFilesInShell;DWORD;^0>>"%mp%"
+echo %spm%\Edge;%ss%%el%d;DWORD;^0>>"%mp%"
+echo %spm%\Edge;%ss%Pua%el%d;DWORD;^0>>"%mp%"
+echo %spm%\Edge;PreventOverride;DWORD;^0>>"%mp%"
+echo %att%;ScanWithAntiVirus;DWORD;^1>>"%mp%"
+echo %spmwd%\Quarantine;PurgeItemsAfterDelay;DWORD;^30>>"%mp%"
+echo %spmwd%\Quarantine;LocalSettingOverridePurgeItemsAfterDelay;DWORD;^0>>"%mp%"
+echo %spmwd%\Device Control;DefaultEnforcement;DWORD;^1>>"%mp%"
+echo %spmwd%\Features;DeviceControl%el%d;DWORD;^0>>"%mp%"
+echo %spmwd%\Features;PassiveRemediation;DWORD;^0>>"%mp%"
+echo %spmwd%\Features;TDTFeature%el%d;DWORD;^2>>"%mp%"
+echo %spmwd%\MpEngine;%dl%GradualRelease;DWORD;^0>>"%mp%"
+echo %spmwd%\NIS;%dl%DatagramProcessing;DWORD;^1>>"%mp%"
+echo %spmwd%\NIS;%dl%ProtocolRecognition;DWORD;^1>>"%mp%"
+echo %spmwd%\NIS;AllowSwitchToAsyncInspection;DWORD;^0>>"%mp%"
+echo %spmwd%\NIS;%el%ConvertWarnToBlock;DWORD;^0>>"%mp%"
+echo %spmwd%\%rtp%;%dl%AsyncScanOnOpen;DWORD;^1>>"%mp%"
+echo %spmwd%\%rtp%;IOAVMaxSize;DWORD;^0>>"%mp%"
+echo %spmwd%\%rtp%;Oobe%el%RtpAndSigUpdate;DWORD;^0>>"%mp%"
+echo %spmwd%\Remediation\Behavioral Network Blocks\Brute Force Protection;BruteForceProtectionConfiguredState;DWORD;^4>>"%mp%"
+echo %spmwd%\Remediation\Behavioral Network Blocks\Remote Encryption Protection;RemoteEncryptionProtectionConfiguredState;DWORD;^4>>"%mp%"
+echo %spmwd%\Scan;%dl%PackedExeScanning;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;AllowPause;DWORD;^1>>"%mp%"
+echo %spmwd%\Scan;ArchiveMaxDepth;DWORD;^0>>"%mp%"
+echo %spmwd%\Scan;ArchiveMaxSize;DWORD;^0>>"%mp%"
+echo %spmwd%\Scan;AvgCPULoadFactor;DWORD;^5>>"%mp%"
+echo %spmwd%\Scan;CheckForSignaturesBeforeRunningScan;DWORD;^0>>"%mp%"
+echo %spmwd%\Scan;LocalSettingOverrideAvgCPULoadFactor;DWORD;^0>>"%mp%"
+echo %spmwd%\Scan;LocalSettingOverrideScanParameters;DWORD;^0>>"%mp%"
+echo %spmwd%\Scan;LocalSettingOverrideScheduleDay;DWORD;^0>>"%mp%"
+echo %spmwd%\Scan;LocalSettingOverrideScheduleQuickScanTime;DWORD;^0>>"%mp%"
+echo %spmwd%\Scan;LocalSettingOverrideScheduleTime;DWORD;^0>>"%mp%"
+echo %spmwd%\Scan;QuickScanIncludeExclusions;DWORD;^0>>"%mp%"
+echo %spmwd%\Scan;ThrottleForScheduledScanOnly;DWORD;^0>>"%mp%"
+echo %spmwd%;%dl%SpecialRunningModes;DWORD;^1>>"%mp%"
+echo %spmwd%\Features;%dl%CoreService1DSTelemetry;DWORD;^1>>"%mp%"
+echo %spmwd%\Features;%dl%CoreServiceECSIntegration;DWORD;^1>>"%mp%"
+echo %spmwd%\%rtp%;AiAgentProtection;DWORD;^0>>"%mp%"
+echo %spmwd%\%rtp%;AiAgentNetworkInspection;DWORD;^0>>"%mp%"
+echo %spmwd%\%rtp%;%dl%AntiSpywareRealtimeProtection;DWORD;^1>>"%mp%"
+echo %spmwd%\Threats;Threats_ThreatSeverityDefaultAction;DWORD;^1>>"%mp%"
+echo %spmwd%\Threats\ThreatSeverityDefaultAction;1;SZ;^6>>"%mp%"
+echo %spmwd%\Threats\ThreatSeverityDefaultAction;2;SZ;^6>>"%mp%"
+echo %spmwd%\Threats\ThreatSeverityDefaultAction;4;SZ;^6>>"%mp%"
+echo %spmwd%\Threats\ThreatSeverityDefaultAction;5;SZ;^6>>"%mp%"
+echo %spm%\Windows\DeviceGuard;ConfigureKernelShadowStacksLaunch;DWORD;^2>>"%mp%"
+echo %spmp%;AiAgentProtection;DWORD;^0>>"%mp%"
+echo %spmp%;AiAgentNetworkInspection;DWORD;^0>>"%mp%"
+echo %spmp%;%dl%CoreServiceTelemetry;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%CoreServiceECSIntegration;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%CacheMaintenance;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%NetworkFileAccessTimeRestoration;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%NetworkProtectionPerfTelemetry;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%DatagramProcessing;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%DnsParsing;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%DnsOverTcpParsing;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%HttpParsing;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%TlsParsing;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%FtpParsing;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%SmtpParsing;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%SshParsing;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%RdpParsing;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%QuicParsing;DWORD;^1>>"%mp%"
+echo %spmp%;%dl%InboundConnectionFiltering;DWORD;^1>>"%mp%"
+echo %spmp%;%el%DnsSinkhole;DWORD;^0>>"%mp%"
 :EndRealMachinePolList
 %ifNdef% ForRestore %ifNdef% Registry goto :EndRegistryMachinePolList
-echo %smw%\%cv%\AppHost;%el%WebContentEvaluation;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\Shell Extensions\Blocked;{09A47860-11B0-4DA5-AFA5-26D86198A780};SZ;>>"%temp%\%ASN%machine.txt"
-echo %scl%\exefile\shell\open;No%ss%;SZ;>>"%temp%\%ASN%machine.txt"
-echo %scl%\exefile\shell\runas;No%ss%;SZ;>>"%temp%\%ASN%machine.txt"
-echo %scl%\exefile\shell\runasuser;No%ss%;SZ;>>"%temp%\%ASN%machine.txt"
+echo %ah%;%el%WebContentEvaluation;DWORD;^0>>"%mp%"
+echo %smw%\%cv%\Shell Extensions\Blocked;{09A47860-11B0-4DA5-AFA5-26D86198A780};SZ;>>"%mp%"
+echo %scl%\exefile\shell\open;No%ss%;SZ;>>"%mp%"
+echo %scl%\exefile\shell\runas;No%ss%;SZ;>>"%mp%"
+echo %scl%\exefile\shell\runasuser;No%ss%;SZ;>>"%mp%"
 %ifNdef% NotDisableSecHealth (
-	echo %smwd% Security Center\Notifications;%dl%EnhancedNotifications;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smwd% Security Center\Virus and threat protection;FilesBlockedNotification%dl%d;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smwd% Security Center\Virus and threat protection;NoActionNotification%dl%d;DWORD;^1>>"%temp%\%ASN%machine.txt"
-	echo %smwd% Security Center\Virus and threat protection;SummaryNotification%dl%d;DWORD;^1>>"%temp%\%ASN%machine.txt"
+	echo %smwd% Security Center\Notifications;%dl%EnhancedNotifications;DWORD;^1>>"%mp%"
+	echo %smwd% Security Center\Virus and threat protection;FilesBlockedNotification%dl%d;DWORD;^1>>"%mp%"
+	echo %smwd% Security Center\Virus and threat protection;NoActionNotification%dl%d;DWORD;^1>>"%mp%"
+	echo %smwd% Security Center\Virus and threat protection;SummaryNotification%dl%d;DWORD;^1>>"%mp%"
 )
-echo %smwd%;%dl%AntiSpyware;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%;%dl%AntiVirus;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%;HybridMode%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%;PUAProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%;ProductStatus;DWORD;^2>>"%temp%\%ASN%machine.txt"
-echo %smwd%;ProductType;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\CoreService;%dl%CoreService1DSTelemetry;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\CoreService;%dl%CoreServiceECSIntegration;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\CoreService;Md%dl%ResController;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\CoreService;Md%el%CoreSvcRemediation;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Device Control;WddState;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features;%el%CACS;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features;%el%WdAiNiDrv;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features;Protection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features;TamperProtection;DWORD;^4>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features;TamperProtectionSource;DWORD;^2>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;%el%AdsSymlinkMitigation_MpRamp;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;%el%BmProcessInfoMetastoreMaintenance_MpRamp;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;%el%CIWorkaroundOnCFA%el%d_MpRamp;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;Md%dl%ResController;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;Mp%dl%PropBagNotification;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;Mp%dl%ResourceMonitoring;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;Mp%el%NoMetaStoreProcessInfoContainer;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;Mp%el%PurgeHipsCache;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;MpFC_AdvertiseLogonMinutesFeature;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;MpFC_%el%CommonMetricsEvents;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;MpFC_%el%ImpersonationOnNetworkResourceScan;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;MpFC_%el%PersistedScanV2;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;MpFC_Kernel_%el%FolderGuardOnPostCreate;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;MpFC_Kernel_SystemIoRequestWorkOnBehalfOf;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;MpFC_Md%dl%1ds;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;MpFC_Md%el%CoreService;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;MpFC_Rtp%el%%df%erConfigMonitoring;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Features\EcsConfigs;MpForceDllHostScanExeOnOpen;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Real-Time Protection;%dl%AsyncScanOnOpen;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Real-Time Protection;%dl%RealtimeMonitoring;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Real-Time Protection;Dpa%dl%d;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Scan;AvgCPULoadFactor;DWORD;^5>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Scan;%dl%ArchiveScanning;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Scan;%dl%EmailScanning;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Scan;%dl%RemovableDriveScanning;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Scan;%dl%ScanningMappedNetworkDrivesForFullScan;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Scan;%dl%ScanningNetworkFiles;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Scan;LowCpuPriority;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Signature Updates;%dl%DefaultSigs;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Spynet;MAPSconcurrency;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Spynet;SpyNetReporting;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Spynet;SubmitSamplesConsent;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Threats\ThreatSeverityDefaultAction;0;DWORD;^9>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Threats\ThreatSeverityDefaultAction;1;DWORD;^9>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Threats\ThreatSeverityDefaultAction;2;DWORD;^9>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Threats\ThreatSeverityDefaultAction;3;DWORD;^9>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Threats\ThreatSeverityDefaultAction;4;DWORD;^9>>"%temp%\%ASN%machine.txt"
-echo %smwd%\Threats\ThreatSeverityDefaultAction;5;DWORD;^9>>"%temp%\%ASN%machine.txt"
-echo SOFTWARE\Microsoft\RemovalTools\MpGears;HeartbeatTrackingIndex;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\%wd% Exploit Guard\ASR;%el%ASRConsumers;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\%wd% Exploit Guard\Controlled Folder Access;%el%ControlledFolderAccess;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%\%wd% Exploit Guard\Network Protection;%el%NetworkProtection;DWORD;^0>>"%temp%\%ASN%machine.txt"
-%ifNdef% NotDisableSecHealth (echo %smw%\%cv%\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt")
-echo %scc%\CI\Policy;VerifiedAndReputablePolicyState;DWORD;^0>>"%temp%\%ASN%machine.txt"
-%ifdef% DisableCIPolicies echo %scc%\CI\Config;VulnerableDriverBlocklist%el%;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%;SmartLockerMode;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smwd%;VerifiedAndReputableTrustMode%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-%ifNdef% NotDisableSecHealth (echo %smwd% Security Center\Device security;UILockdown;DWORD;^1>>"%temp%\%ASN%machine.txt")
-echo %sccd%;%el%VirtualizationBasedSecurity;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %sccd%;RequirePlatformSecurityFeatures;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %sccd%;RequireMicrosoftSignedBootChain;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %sccd%;Locked;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %sccd%\Scenarios\CredentialGuard;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %sccd%\Scenarios\HypervisorEnforcedCodeIntegrity;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %sccd%\Scenarios\HypervisorEnforcedCodeIntegrity;HVCIMATRequired;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %sccd%\Scenarios\HypervisorEnforcedCodeIntegrity;Locked;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %sccd%\Scenarios\KernelShadowStacks;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %sccd%\Scenarios\KernelShadowStacks;AuditMode%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %sccd%\Scenarios\KernelShadowStacks;Was%el%dBy;DWORD;^4>>"%temp%\%ASN%machine.txt"
-echo %sccd%\Scenarios\SystemGuard;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %scc%\Lsa;LsaCfgFlags;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %scc%\Lsa;RunAsPPL;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %scc%\Lsa;RunAsPPLBoot;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %scc%\WMI\Autologger\%df%erApiLogger;Start;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %scc%\WMI\Autologger\%df%erAuditLogger;Start;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\Explorer;%ss%%el%d;SZ;Off>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\Explorer;Aic%el%d;SZ;Anywhere>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\WTDS\Components;Service%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\WTDS\Components;NotifyUnsafeApp;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\WTDS\Components;NotifyPasswordReuse;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\WTDS\Components;NotifyMalicious;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\WTDS\Components;CaptureThreatWindow;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\WTDS\FeatureFlags;BlockUxDisabled;DWORD;^1>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\WTDS\FeatureFlags;TelemetryCalls%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\Windows Error Reporting;%dl%d;DWORD;^1>>"%temp%\%ASN%machine.txt"
-%ifdef% DisableAppLocker echo %smw%\%cv%\%evt%AppID/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-%ifdef% DisableAppLocker echo %smw%\%cv%\%evt%AppLocker/EXE and DLL;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-%ifdef% DisableAppLocker echo %smw%\%cv%\%evt%AppLocker/MSI and Script;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-%ifdef% DisableAppLocker echo %smw%\%cv%\%evt%AppLocker/Packaged app-Deployment;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-%ifdef% DisableAppLocker echo %smw%\%cv%\%evt%AppLocker/Packaged app-Execution;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%CodeIntegrity/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%DeviceGuard/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%Security-Adminless/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%Security-Audit-Configuration-Client/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%Security-EnterpriseData-FileRevocationManager/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%Security-Isolation-BrokeringFileSystem/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%Security-LessPrivilegedAppContainer/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%Security-Mitigations/KernelMode;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%Security-Mitigations/UserMode;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%Security-Netlogon/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%Security-SPP-UX-GenuineCenter-Logging/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%Security-SPP-UX-Notifications/ActionCenter;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%Security-UserConsentVerifier/Audit;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%SecurityMitigationsBroker/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%SENSE/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%SenseIR/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%WDAG-PolicyEvaluator-CSP/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%WDAG-PolicyEvaluator-GP/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%%wd%/Operational;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%%wd%/WHC;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
-echo %smw%\%cv%\%evt%Windows Firewall With Advanced Security/ConnectionSecurity;%el%d;DWORD;^0>>"%temp%\%ASN%machine.txt"
+echo %smwd%;%dl%AntiSpyware;DWORD;^1>>"%mp%"
+echo %smwd%;%dl%AntiVirus;DWORD;^1>>"%mp%"
+echo %smwd%;HybridMode%el%d;DWORD;^0>>"%mp%"
+echo %smwd%;PUAProtection;DWORD;^0>>"%mp%"
+echo %smwd%;ProductStatus;DWORD;^2>>"%mp%"
+echo %smwd%;ProductType;DWORD;^0>>"%mp%"
+echo %smwd%\CoreService;%dl%CoreService1DSTelemetry;DWORD;^1>>"%mp%"
+echo %smwd%\CoreService;%dl%CoreServiceECSIntegration;DWORD;^1>>"%mp%"
+echo %smwd%\CoreService;Md%dl%ResController;DWORD;^1>>"%mp%"
+echo %smwd%\CoreService;Md%el%CoreSvcRemediation;DWORD;^0>>"%mp%"
+echo %smwd%\Device Control;WddState;DWORD;^0>>"%mp%"
+echo %smwd%\Features;%el%CACS;DWORD;^0>>"%mp%"
+echo %smwd%\Features;%el%WdAiNiDrv;DWORD;^0>>"%mp%"
+echo %smwd%\Features;Protection;DWORD;^0>>"%mp%"
+echo %smwd%\Features;TamperProtection;DWORD;^4>>"%mp%"
+echo %smwd%\Features;TamperProtectionSource;DWORD;^2>>"%mp%"
+echo %ecs%;%el%AdsSymlinkMitigation_MpRamp;DWORD;^0>>"%mp%"
+echo %ecs%;%el%BmProcessInfoMetastoreMaintenance_MpRamp;DWORD;^0>>"%mp%"
+echo %ecs%;%el%CIWorkaroundOnCFA%el%d_MpRamp;DWORD;^0>>"%mp%"
+echo %ecs%;Md%dl%ResController;DWORD;^1>>"%mp%"
+echo %ecs%;Mp%dl%PropBagNotification;DWORD;^1>>"%mp%"
+echo %ecs%;Mp%dl%ResourceMonitoring;DWORD;^1>>"%mp%"
+echo %ecs%;Mp%el%NoMetaStoreProcessInfoContainer;DWORD;^0>>"%mp%"
+echo %ecs%;Mp%el%PurgeHipsCache;DWORD;^0>>"%mp%"
+echo %ecs%;MpFC_AdvertiseLogonMinutesFeature;DWORD;^0>>"%mp%"
+echo %ecs%;MpFC_%el%CommonMetricsEvents;DWORD;^0>>"%mp%"
+echo %ecs%;MpFC_%el%ImpersonationOnNetworkResourceScan;DWORD;^0>>"%mp%"
+echo %ecs%;MpFC_%el%PersistedScanV2;DWORD;^0>>"%mp%"
+echo %ecs%;MpFC_Kernel_%el%FolderGuardOnPostCreate;DWORD;^0>>"%mp%"
+echo %ecs%;MpFC_Kernel_SystemIoRequestWorkOnBehalfOf;DWORD;^0>>"%mp%"
+echo %ecs%;MpFC_Md%dl%1ds;DWORD;^1>>"%mp%"
+echo %ecs%;MpFC_Md%el%CoreService;DWORD;^0>>"%mp%"
+echo %ecs%;MpFC_Rtp%el%%df%erConfigMonitoring;DWORD;^0>>"%mp%"
+echo %ecs%;MpForceDllHostScanExeOnOpen;DWORD;^0>>"%mp%"
+echo %smwd%\%rtp%;%dl%AsyncScanOnOpen;DWORD;^1>>"%mp%"
+echo %smwd%\%rtp%;%dl%RealtimeMonitoring;DWORD;^1>>"%mp%"
+echo %smwd%\%rtp%;Dpa%dl%d;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;AvgCPULoadFactor;DWORD;^5>>"%mp%"
+echo %smwd%\Scan;%dl%ArchiveScanning;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;%dl%EmailScanning;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;%dl%RemovableDriveScanning;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;%dl%ScanningMappedNetworkDrivesForFullScan;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;%dl%ScanningNetworkFiles;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;LowCpuPriority;DWORD;^1>>"%mp%"
+echo %smwd%\Signature Updates;%dl%DefaultSigs;DWORD;^1>>"%mp%"
+echo %smwd%\Spynet;MAPSconcurrency;DWORD;^0>>"%mp%"
+echo %smwd%\Spynet;SpyNetReporting;DWORD;^0>>"%mp%"
+echo %smwd%\Spynet;SubmitSamplesConsent;DWORD;^0>>"%mp%"
+echo %smwd%\Threats\ThreatSeverityDefaultAction;0;DWORD;^9>>"%mp%"
+echo %smwd%\Threats\ThreatSeverityDefaultAction;1;DWORD;^9>>"%mp%"
+echo %smwd%\Threats\ThreatSeverityDefaultAction;2;DWORD;^9>>"%mp%"
+echo %smwd%\Threats\ThreatSeverityDefaultAction;3;DWORD;^9>>"%mp%"
+echo %smwd%\Threats\ThreatSeverityDefaultAction;4;DWORD;^9>>"%mp%"
+echo %smwd%\Threats\ThreatSeverityDefaultAction;5;DWORD;^9>>"%mp%"
+echo SOFTWARE\Microsoft\RemovalTools\MpGears;HeartbeatTrackingIndex;DWORD;^0>>"%mp%"
+echo %wdeg%\ASR;%el%ASRConsumers;DWORD;^0>>"%mp%"
+echo %wdeg%\Controlled Folder Access;%el%ControlledFolderAccess;DWORD;^0>>"%mp%"
+echo %wdeg%\Network Protection;%el%NetworkProtection;DWORD;^0>>"%mp%"
+%ifNdef% NotDisableSecHealth (echo %ntf%;%el%d;DWORD;^0>>"%mp%")
+echo %scc%\CI\Policy;VerifiedAndReputablePolicyState;DWORD;^0>>"%mp%"
+%ifdef% DisableCIPolicies echo %scc%\CI\Config;VulnerableDriverBlocklist%el%;DWORD;^0>>"%mp%"
+echo %smwd%;SmartLockerMode;DWORD;^0>>"%mp%"
+echo %smwd%;VerifiedAndReputableTrustMode%el%d;DWORD;^0>>"%mp%"
+%ifNdef% NotDisableSecHealth (echo %smwd% Security Center\Device security;UILockdown;DWORD;^1>>"%mp%")
+echo %sccd%;%el%VirtualizationBasedSecurity;DWORD;^0>>"%mp%"
+echo %sccd%;RequirePlatformSecurityFeatures;DWORD;^0>>"%mp%"
+echo %sccd%;RequireMicrosoftSignedBootChain;DWORD;^0>>"%mp%"
+echo %sccd%;Locked;DWORD;^0>>"%mp%"
+echo %sccd%\Scenarios\CredentialGuard;%el%d;DWORD;^0>>"%mp%"
+echo %hvci%;%el%d;DWORD;^0>>"%mp%"
+echo %hvci%;HVCIMATRequired;DWORD;^0>>"%mp%"
+echo %hvci%;Locked;DWORD;^0>>"%mp%"
+echo %sccd%\Scenarios\KernelShadowStacks;%el%d;DWORD;^0>>"%mp%"
+echo %sccd%\Scenarios\KernelShadowStacks;AuditMode%el%d;DWORD;^0>>"%mp%"
+echo %sccd%\Scenarios\KernelShadowStacks;Was%el%dBy;DWORD;^4>>"%mp%"
+echo %sccd%\Scenarios\SystemGuard;%el%d;DWORD;^0>>"%mp%"
+echo %scc%\Lsa;LsaCfgFlags;DWORD;^0>>"%mp%"
+echo %scc%\Lsa;RunAsPPL;DWORD;^0>>"%mp%"
+echo %scc%\Lsa;RunAsPPLBoot;DWORD;^0>>"%mp%"
+echo %scc%\WMI\Autologger\%df%erApiLogger;Start;DWORD;^0>>"%mp%"
+echo %scc%\WMI\Autologger\%df%erAuditLogger;Start;DWORD;^0>>"%mp%"
+echo %smw%\%cv%\Explorer;%ss%%el%d;SZ;Off>>"%mp%"
+echo %smw%\%cv%\Explorer;Aic%el%d;SZ;Anywhere>>"%mp%"
+echo %wtds%\Components;Service%el%d;DWORD;^0>>"%mp%"
+echo %wtds%\Components;NotifyUnsafeApp;DWORD;^0>>"%mp%"
+echo %wtds%\Components;NotifyPasswordReuse;DWORD;^0>>"%mp%"
+echo %wtds%\Components;NotifyMalicious;DWORD;^0>>"%mp%"
+echo %wtds%\Components;CaptureThreatWindow;DWORD;^0>>"%mp%"
+echo %wtds%\FeatureFlags;BlockUxDisabled;DWORD;^1>>"%mp%"
+echo %wtds%\FeatureFlags;TelemetryCalls%el%d;DWORD;^0>>"%mp%"
+echo %smw%\Windows Error Reporting;%dl%d;DWORD;^1>>"%mp%"
+%ifdef% DisableAppLocker echo %evc%AppID/Operational;%el%d;DWORD;^0>>"%mp%"
+%ifdef% DisableAppLocker echo %evc%AppLocker/EXE and DLL;%el%d;DWORD;^0>>"%mp%"
+%ifdef% DisableAppLocker echo %evc%AppLocker/MSI and Script;%el%d;DWORD;^0>>"%mp%"
+%ifdef% DisableAppLocker echo %evc%AppLocker/Packaged app-Deployment;%el%d;DWORD;^0>>"%mp%"
+%ifdef% DisableAppLocker echo %evc%AppLocker/Packaged app-Execution;%el%d;DWORD;^0>>"%mp%"
+echo %evc%CodeIntegrity/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%DeviceGuard/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%Security-Adminless/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%Security-Audit-Configuration-Client/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%Security-EnterpriseData-FileRevocationManager/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%Security-Isolation-BrokeringFileSystem/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%Security-LessPrivilegedAppContainer/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%Security-Mitigations/KernelMode;%el%d;DWORD;^0>>"%mp%"
+echo %evc%Security-Mitigations/UserMode;%el%d;DWORD;^0>>"%mp%"
+echo %evc%Security-Netlogon/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%Security-SPP-UX-GenuineCenter-Logging/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%Security-SPP-UX-Notifications/ActionCenter;%el%d;DWORD;^0>>"%mp%"
+echo %evc%Security-UserConsentVerifier/Audit;%el%d;DWORD;^0>>"%mp%"
+echo %evc%SecurityMitigationsBroker/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%SENSE/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%SenseIR/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%WDAG-PolicyEvaluator-CSP/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%WDAG-PolicyEvaluator-GP/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%%wd%/Operational;%el%d;DWORD;^0>>"%mp%"
+echo %evc%%wd%/WHC;%el%d;DWORD;^0>>"%mp%"
+echo %evc%Windows Firewall With Advanced Security/ConnectionSecurity;%el%d;DWORD;^0>>"%mp%"
+echo %smw%\%cv%\WINEVT\Channels\NIS-Driver-WFP/Diagnostic;%el%d;DWORD;^0>>"%mp%"
+echo %scc%\WMI\Autologger\SenseAuditLogger;Start;DWORD;^0>>"%mp%"
+echo %ecs%;MpFC_%el%AiPlatform;DWORD;^0>>"%mp%"
+echo %smwd%\Features;TDTFeature%el%d;DWORD;^2>>"%mp%"
+echo %smwd%\%rtp%;AiAgentProtection;DWORD;^0>>"%mp%"
+echo %smwd%\%rtp%;AiAgentNetworkInspection;DWORD;^0>>"%mp%"
+echo %smwd%\%rtp%;%dl%AntiSpywareRealtimeProtection;DWORD;^1>>"%mp%"
+echo %smwd%\%rtp%;%dl%BehaviorMonitoring;DWORD;^1>>"%mp%"
+echo %smwd%\%rtp%;%dl%IOAVProtection;DWORD;^1>>"%mp%"
+echo %smwd%\%rtp%;%dl%OnAccessProtection;DWORD;^1>>"%mp%"
+echo %smwd%\%rtp%;%dl%ScriptScanning;DWORD;^1>>"%mp%"
+echo %smwd%\%rtp%;%dl%IntrusionPreventionSystem;DWORD;^1>>"%mp%"
+echo %smwd%\%rtp%;%dl%RawWriteNotification;DWORD;^1>>"%mp%"
+echo %smwd%\%rtp%;%dl%ScanOnRealtime%el%;DWORD;^1>>"%mp%"
+echo %smwd%\%rtp%;Oobe%el%RtpAndSigUpdate;DWORD;^0>>"%mp%"
+echo %smwd%\MpEngine;MpCloudBlockLevel;DWORD;^0>>"%mp%"
+echo %smwd%\MpEngine;MpBafsExtendedTimeout;DWORD;^0>>"%mp%"
+echo %smwd%\MpEngine;%el%FileHashComputation;DWORD;^0>>"%mp%"
+echo %smwd%\Spynet;%dl%BlockAtFirstSeen;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;%dl%CatchupFullScan;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;%dl%CatchupQuickScan;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;%dl%Heuristics;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;%dl%PackedExeScanning;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;%dl%ReparsePointScanning;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;%dl%RestorePoint;DWORD;^1>>"%mp%"
+echo %smwd%\Scan;CheckForSignaturesBeforeRunningScan;DWORD;^0>>"%mp%"
+echo %smwd%\Signature Updates;%dl%ScanOnUpdate;DWORD;^1>>"%mp%"
+echo %smwd%\Signature Updates;%dl%ScheduledSignatureUpdateOnBattery;DWORD;^1>>"%mp%"
+echo %smwd%\Signature Updates;%dl%UpdateOnStartupWithoutEngine;DWORD;^1>>"%mp%"
+echo %smwd%\Quarantine;PurgeItemsAfterDelay;DWORD;^30>>"%mp%"
+echo %smwd%\Exclusions;%dl%AutoExclusions;DWORD;^1>>"%mp%"
+echo %smwd%\UX Configuration;%dl%PrivacyMode;DWORD;^1>>"%mp%"
+echo %smwd%\UX Configuration;AllowNonAdminFunctionality;DWORD;^0>>"%mp%"
+echo SOFTWARE\WOW6432Node\Microsoft\%wd%;%dl%AntiSpyware;DWORD;^1>>"%mp%"
 :EndRegistryMachinePolList
 %ifNdef% ForRestore %ifNdef% Services goto :EndServicesMachinePolList
-for %%s in (Win%df% MDCoreSvc WdNisSvc Sense webthreatdefsvc webthreatdefusersvc WdNisDrv WdAiNisDrv WdBoot WdDevFlt WdFilter MsSecWfp MsSecFlt MsSecCore wtd wesp wespelam KslD) do (echo %scs%\%%~s;Start;DWORD;^4>>"%temp%\%ASN%machine.txt")
-%ifdef% DisableAppLocker for %%s in (AppID AppIDSvc applockerfltr) do (echo %scs%\%%~s;Start;DWORD;^4>>"%temp%\%ASN%machine.txt")
-%ifNdef% NotDisableSecHealth for %%s in (SecurityHealthService SgrmBroker SgrmAgent) do (echo %scs%\%%~s;Start;DWORD;^4>>"%temp%\%ASN%machine.txt")
-%ifNdef% NotDisableSecHealth (%rq% "HKLM\%scs%\wscsvc">nul 2>&1)&&(%ifNdef% NotDisableWscsvc echo %scs%\wscsvc;Start;DWORD;^4>>"%temp%\%ASN%machine.txt")
-echo %scs%\WdFilter\Instances\WdFilter Instance;Altitude;SZ;^0>>"%temp%\%ASN%machine.txt"
-echo %scs%\Win%df%;Start;DWORD;^4>>"%temp%\%ASN%machine.txt"
-echo %scs%\WdBoot;Start;DWORD;^4>>"%temp%\%ASN%machine.txt"
-echo %scs%\WdFilter;Start;DWORD;^4>>"%temp%\%ASN%machine.txt"
+for %%s in (Win%df% MDCoreSvc WdNisSvc Sense webthreatdefsvc webthreatdefusersvc WdNisDrv WdAiNisDrv WdBoot WdDevFlt WdFilter MsSecWfp MsSecFlt MsSecCore wtd wesp wespelam KslD) do (echo %scs%\%%~s;Start;DWORD;^4>>"%mp%")
+%ifdef% DisableAppLocker for %%s in (AppID AppIDSvc applockerfltr) do (echo %scs%\%%~s;Start;DWORD;^4>>"%mp%")
+%ifNdef% NotDisableSecHealth for %%s in (SecurityHealthService SgrmBroker SgrmAgent) do (echo %scs%\%%~s;Start;DWORD;^4>>"%mp%")
+%ifNdef% NotDisableSecHealth (%rq% "HKLM\%scs%\wscsvc">nul 2>&1)&&(%ifNdef% NotDisableWscsvc echo %scs%\wscsvc;Start;DWORD;^4>>"%mp%")
+echo %scs%\WdFilter\Instances\WdFilter Instance;Altitude;SZ;^0>>"%mp%"
+echo %scs%\Win%df%;Start;DWORD;^4>>"%mp%"
+echo %scs%\WdBoot;Start;DWORD;^4>>"%mp%"
+echo %scs%\WdFilter;Start;DWORD;^4>>"%mp%"
 :EndServicesMachinePolList
 %ifNdef% ForRestore %ifNdef% Block goto :EndBlockMachinePolList
-echo %smwci%\ConfigSecurityPolicy.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\DlpUserAgent.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\%df%erbootstrapper.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\mpam-d.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\mpam-fe.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\mpam-fe_bd.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\mpas-d.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\mpas-fe.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\mpas-fe_bd.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\mpav-d.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\mpav-fe.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\mpav-fe_bd.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\UpdatePlatform.amd64fre.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\MpCmdRun.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\MpCopyAccelerator.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\Mp%df%erCoreService.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\MpDlpCmd.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\MpDlpService.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\mpextms.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\MpSigStub.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\MsMpEng.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\MsMpEngCP.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\MsSense.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\NisSrv.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\OfflineScannerShell.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\SecureKernel.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
+echo %smwci%\ConfigSecurityPolicy.exe%pdbg%>>"%mp%"
+echo %smwci%\DlpUserAgent.exe%pdbg%>>"%mp%"
+echo %smwci%\%df%erbootstrapper.exe%pdbg%>>"%mp%"
+echo %smwci%\%df%erAiPlatformHost.exe%pdbg%>>"%mp%"
+echo %smwci%\%df%erAgentScan.exe%pdbg%>>"%mp%"
+echo %smwci%\%df%erSessionHelper.exe%pdbg%>>"%mp%"
+echo %smwci%\MdOdrMcpFilter.exe%pdbg%>>"%mp%"
+echo %smwci%\mpam-d.exe%pdbg%>>"%mp%"
+echo %smwci%\mpam-fe.exe%pdbg%>>"%mp%"
+echo %smwci%\mpam-fe_bd.exe%pdbg%>>"%mp%"
+echo %smwci%\mpas-d.exe%pdbg%>>"%mp%"
+echo %smwci%\mpas-fe.exe%pdbg%>>"%mp%"
+echo %smwci%\mpas-fe_bd.exe%pdbg%>>"%mp%"
+echo %smwci%\mpav-d.exe%pdbg%>>"%mp%"
+echo %smwci%\mpav-fe.exe%pdbg%>>"%mp%"
+echo %smwci%\mpav-fe_bd.exe%pdbg%>>"%mp%"
+echo %smwci%\UpdatePlatform.amd64fre.exe%pdbg%>>"%mp%"
+echo %smwci%\MpCmdRun.exe%pdbg%>>"%mp%"
+echo %smwci%\MpCopyAccelerator.exe%pdbg%>>"%mp%"
+echo %smwci%\Mp%df%erCoreService.exe%pdbg%>>"%mp%"
+echo %smwci%\MpDlpCmd.exe%pdbg%>>"%mp%"
+echo %smwci%\MpDlpService.exe%pdbg%>>"%mp%"
+echo %smwci%\mpextms.exe%pdbg%>>"%mp%"
+echo %smwci%\MpSigStub.exe%pdbg%>>"%mp%"
+echo %smwci%\MsMpEng.exe%pdbg%>>"%mp%"
+echo %smwci%\MsMpEngCP.exe%pdbg%>>"%mp%"
+echo %smwci%\MsSense.exe%pdbg%>>"%mp%"
+echo %smwci%\NisSrv.exe%pdbg%>>"%mp%"
+echo %smwci%\OfflineScannerShell.exe%pdbg%>>"%mp%"
+echo %smwci%\SecureKernel.exe%pdbg%>>"%mp%"
 %ifNdef% NotDisableSecHealth (
-	echo %smwci%\SecurityHealthHost.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-	echo %smwci%\SecurityHealthService.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-	echo %smwci%\SecurityHealthSystray.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-	echo %smwci%\SgrmBroker.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
+	echo %smwci%\SecurityHealthHost.exe%pdbg%>>"%mp%"
+	echo %smwci%\SecurityHealthService.exe%pdbg%>>"%mp%"
+	echo %smwci%\SecurityHealthSetup.exe%pdbg%>>"%mp%"
+	echo %smwci%\SecurityHealthSystray.exe%pdbg%>>"%mp%"
+	echo %smwci%\SgrmBroker.exe%pdbg%>>"%mp%"
 )
-echo %smwci%\SenseAP.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\SenseAPToast.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\SenseCM.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\SenseGPParser.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\SenseIdentity.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\SenseImdsCollector.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\SenseIR.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\SenseNdr.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\SenseSampleUploader.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\SenseTVM.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\SenseCE.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-echo %smwci%\%ss%.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
-if exist "%sysdir%MRT.exe" echo %smwci%\MRT.exe;Debugger;SZ;dllhost.exe>>"%temp%\%ASN%machine.txt"
+echo %smwci%\SenseAP.exe%pdbg%>>"%mp%"
+echo %smwci%\SenseAPToast.exe%pdbg%>>"%mp%"
+echo %smwci%\SenseCM.exe%pdbg%>>"%mp%"
+echo %smwci%\SenseCncProxy.exe%pdbg%>>"%mp%"
+echo %smwci%\SenseGPParser.exe%pdbg%>>"%mp%"
+echo %smwci%\SenseIdentity.exe%pdbg%>>"%mp%"
+echo %smwci%\SenseImdsCollector.exe%pdbg%>>"%mp%"
+echo %smwci%\SenseIR.exe%pdbg%>>"%mp%"
+echo %smwci%\SenseNdr.exe%pdbg%>>"%mp%"
+echo %smwci%\SenseSampleUploader.exe%pdbg%>>"%mp%"
+echo %smwci%\SenseTVM.exe%pdbg%>>"%mp%"
+echo %smwci%\SenseCE.exe%pdbg%>>"%mp%"
+echo %smwci%\%ss%.exe%pdbg%>>"%mp%"
+echo %smwci%\CHXSmartScreen.exe%pdbg%>>"%mp%"
+if exist "%sysdir%MRT.exe" echo %smwci%\MRT.exe%pdbg%>>"%mp%"
 :EndBlockMachinePolList
 endlocal
 exit /b
@@ -2145,7 +2367,7 @@ exit /b
 set "PolFile=%temp%\%ASN%pol.ps1"
 del /f /q "%PolFile%">nul 2>&1
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "$null|Out-File -FilePath $env:PolFile -Encoding UTF8">nul 2>&1
+%psc% -c "$null|Out-File -FilePath $env:PolFile -Encoding UTF8">nul 2>&1
 chcp 65001 >nul 2>&1
 echo $csharpCode=@'>>"%PolFile%"
 echo using System;using System.Collections.Generic;using System.IO;using System.Text; public class PolRec{public string Key;public string ValueName;public uint Type;public byte[] Data;} public static class PolHandler{ public static List^<PolRec^> Read(string f){ var l=new List^<PolRec^>(); if(!File.Exists(f)^|^|new FileInfo(f).Length^<8)return l; try{ using(var br=new BinaryReader(File.OpenRead(f),Encoding.Unicode)){ if(br.ReadUInt32()!=0x67655250^|^|br.ReadUInt32()!=1)return l; while(br.BaseStream.Position^<br.BaseStream.Length){ if(br.ReadChar()!='[')continue; var r=new PolRec{Key=RS(br)}; if(br.ReadChar()!=';')break; r.ValueName=RS(br); if(br.ReadChar()!=';')break; r.Type=br.ReadUInt32(); if(br.ReadChar()!=';')break; uint sz=br.ReadUInt32(); if(br.ReadChar()!=';')break; if(br.BaseStream.Position+sz^>br.BaseStream.Length)break; r.Data=br.ReadBytes((int)sz); if(br.ReadChar()!=']')break; l.Add(r); } } }catch{} return l; } public static void Write(string f,ICollection^<PolRec^> d){ Directory.CreateDirectory(Path.GetDirectoryName(f)); using(var bw=new BinaryWriter(File.Open(f,FileMode.Create),Encoding.Unicode)){ bw.Write((uint)0x67655250);bw.Write((uint)1); foreach(var r in d){ bw.Write('[');SS(bw,r.Key);bw.Write(';');SS(bw,r.ValueName);bw.Write(';'); bw.Write(r.Type);bw.Write(';');bw.Write((uint)r.Data.Length);bw.Write(';'); bw.Write(r.Data);bw.Write(']'); } } } private static string RS(BinaryReader br){var sb=new StringBuilder();char c;while((c=br.ReadChar())!=0)sb.Append(c);return sb.ToString();} private static void SS(BinaryWriter bw,string v){bw.Write(v.ToCharArray());bw.Write((char)0);} }>>"%PolFile%"
@@ -2166,285 +2388,319 @@ call :UserPolList
 call :MachinePolList
 %msg% "Processing GroupPolicy\User\Registry.pol..." "Обработка GroupPolicy\User\Registry.pol..."
 set PolWork=Add
-set "PolIn=%temp%\%ASN%user.txt"
+set "PolIn=%up%"
 set "PolOut=%sysdir%GroupPolicy\User\Registry.pol"
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -f "%PolFile%">nul 2>&1
+%psc% -f "%PolFile%">nul 2>&1
 chcp 65001 >nul 2>&1
 %msg% "Processing GroupPolicy\Machine\Registry.pol..." "Обработка GroupPolicy\Machine\Registry.pol..."
-set "PolIn=%temp%\%ASN%machine.txt"
+set "PolIn=%mp%"
 set "PolOut=%sysdir%GroupPolicy\Machine\Registry.pol"
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -f "%PolFile%">nul 2>&1
+%psc% -f "%PolFile%">nul 2>&1
 chcp 65001 >nul 2>&1
 del /f /q "%PolFile%">nul 2>&1
 set "PolFile="
-del /f /q "%temp%\%ASN%user.txt">nul 2>&1
-del /f /q "%temp%\%ASN%machine.txt">nul 2>&1
+del /f /q "%up%">nul 2>&1
+del /f /q "%mp%">nul 2>&1
 exit /b
 
 :PoliciesHKU
-%ra% "HKU\%~1\%smw%\%cv%\Policies\Attachments" /v "SaveZoneInformation" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKU\%~1\%smw%\%cv%\Policies\Attachments" /v "HideZoneInfoOnProperties" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKU\%~1\%smw%\%cv%\Policies\Attachments" /v "ScanWithAntiVirus" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKU\%~1\%att%" /v "SaveZoneInformation" %d1%>nul 2>&1
+%ra% "HKU\%~1\%att%" /v "HideZoneInfoOnProperties" %d1%>nul 2>&1
+%ra% "HKU\%~1\%att%" /v "ScanWithAntiVirus" %d1%>nul 2>&1
 %ra% "HKU\%~1\%smw%\%cv%\Policies\Associations" /v "DefaultFileTypeRisk" /t %dw% /d 6152 /f>nul 2>&1
-%ra% "HKU\%~1\%spm%\Edge" /v "%ss%%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKU\%~1\%spm%\Edge" /v "%ss%Pua%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKU\%~1\%spm%\Edge" /v "PreventOverride" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKU\%~1\%spm%\Windows\%cv%\Internet Settings\Zones\3" /v "180F" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKU\%~1\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3" /v "180F" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKU\%~1\%spm%\Edge" /v "%ss%%el%d" %d0%>nul 2>&1
+%ra% "HKU\%~1\%spm%\Edge" /v "%ss%Pua%el%d" %d0%>nul 2>&1
+%ra% "HKU\%~1\%spm%\Edge" /v "PreventOverride" %d0%>nul 2>&1
+%ra% "HKU\%~1\%spm%\Windows\%cv%\Internet Settings\Zones\3" /v "180F" %d0%>nul 2>&1
+%ra% "HKU\%~1\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3" /v "180F" %d0%>nul 2>&1
 exit /b
 
 :PoliciesReg
 %msg% "Applying group policies in registry..." "Применение групповых политик в реестре..."
 %ra% "HKLM\%smwd%\Features" /v "TamperProtection" /t %dw% /d 4 /f>nul 2>&1
 %ra% "HKLM\%smwd%\Features" /v "TamperProtectionSource" /t %dw% /d 2 /f>nul 2>&1 
-%ra% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%sccd%" /v "%el%VirtualizationBasedSecurity" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%scc%\CI\Policy" /v "VerifiedAndReputablePolicyState" /t %dw% /d 0 /f>nul 2>&1
-%ifdef% DisableCIPolicies %ra% "HKLM\%scc%\CI\Config" /v "VulnerableDriverBlocklist%el%" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%hvci%" /v "%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%sccd%" /v "%el%VirtualizationBasedSecurity" %d0%>nul 2>&1
+%ra% "HKLM\%scc%\CI\Policy" /v "VerifiedAndReputablePolicyState" %d0%>nul 2>&1
+%ifdef% DisableCIPolicies %ra% "HKLM\%scc%\CI\Config" /v "VulnerableDriverBlocklist%el%" %d0%>nul 2>&1
 call :CheckAV||%ifNdef% SAFEBOOT_OPTION goto :SkipPolReg
-%ra% "HKLM\%spmwd%" /v "%dl%AntiSpyware" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%" /v "%dl%Antivirus" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%spmwd%" /v "%dl%AntiSpyware" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%" /v "%dl%Antivirus" %d1%>nul 2>&1
 :SkipPolReg
-%ra% "HKLM\%spmwd%" /v "AllowFastServiceStartup" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%" /v "%dl%LocalAdminMerge" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%" /v "%dl%RoutinelyTakingAction" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%" /v "PUAProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%" /v "RandomizeScheduleTaskTimes" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%" /v "ServiceKeepAlive" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Device Control" /v "DefaultEnforcement" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Exclusions" /v "%dl%AutoExclusions" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Features" /v "DeviceControl%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Features" /v "PassiveRemediation" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%spmwd%" /v "AllowFastServiceStartup" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%" /v "%dl%LocalAdminMerge" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%" /v "%dl%RoutinelyTakingAction" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%" /v "PUAProtection" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%" /v "RandomizeScheduleTaskTimes" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%" /v "ServiceKeepAlive" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Device Control" /v "DefaultEnforcement" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Exclusions" /v "%dl%AutoExclusions" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Exclusions" /v "HideExclusionsFromLocalAdmins" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Exclusions" /v "HideExclusionsFromLocalUsers" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Features" /v "DeviceControl%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Features" /v "PassiveRemediation" %d0%>nul 2>&1
 %ra% "HKLM\%spmwd%\Features" /v "TDTFeature%el%d" /t %dw% /d 2 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\MpEngine" /v "%dl%GradualRelease" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\MpEngine" /v "%el%FileHashComputation" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\MpEngine" /v "MpBafsExtendedTimeout" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\MpEngine" /v "MpCloudBlockLevel" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\MpEngine" /v "Mp%el%Pus" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\NIS" /v "%dl%DatagramProcessing" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\NIS" /v "%dl%ProtocolRecognition" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\NIS" /v "AllowSwitchToAsyncInspection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\NIS" /v "%el%ConvertWarnToBlock" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\NIS\Consumers\IPS" /v "%dl%ProtocolRecognition" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\NIS\Consumers\IPS" /v "%dl%SignatureRetirement" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\NIS\Consumers\IPS" /v "ThrottleDetectionEventsRate" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowArchiveScanning" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowBehaviorMonitoring" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowCloudProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowDatagramProcessingOnWinServer" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowEmailScanning" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowFullScanOnMappedNetworkDrives" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowFullScanRemovableDriveScanning" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowIOAVProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowIntrusionPreventionSystem" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowNetworkProtectionDownLevel" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowNetworkProtectionOnWinServer" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowOnAccessProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowRealtimeMonitoring" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowScanningNetworkFiles" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowScriptScanning" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AllowUserUIAccess" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "ASRRules" /t %sz% /d "" /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "AvgCPULoadFactor" /t %dw% /d 5 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "CheckForSignaturesBeforeRunningScan" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "CloudBlockLevel" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "CloudExtendedTimeout" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "DaysToRetainCleanedMalware" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "%dl%CatchupFullScan" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "%dl%CatchupQuickScan" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "%dl%LocalAdminMerge" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "%el%ControlledFolderAccess" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "%el%LowCPUPriority" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "%el%NetworkProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "PUAProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "RealTimeScanDirection" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "ScanParameter" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "ScheduleQuickScanTime" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "ScheduleScanDay" /t %dw% /d 8 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "ScheduleScanTime" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "SecurityIntelligenceLocation" /t %sz% /d "" /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "SignatureUpdateFallbackOrder" /t %sz% /d "" /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "SignatureUpdateFileSharesSources" /t %sz% /d "" /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "SignatureUpdateInterval" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Policy Manager" /v "SubmitSamplesConsent" /t %dw% /d 2 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "%dl%AsyncScanOnOpen" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "%dl%BehaviorMonitoring" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "%dl%InformationProtectionControl" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "%dl%IntrusionPreventionSystem" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "%dl%IOAVProtection" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "%dl%OnAccessProtection" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "%dl%RawWriteNotification" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "%dl%RealtimeMonitoring" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "%dl%ScanOnRealtime%el%" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "%dl%ScriptScanning" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "IOAVMaxSize" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "LocalSettingOverride%dl%BehaviorMonitoring" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "LocalSettingOverride%dl%IntrusionPreventionSystem" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "LocalSettingOverride%dl%IOAVProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "LocalSettingOverride%dl%OnAccessProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "LocalSettingOverride%dl%RealtimeMonitoring" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "LocalSettingOverrideRealtimeScanDirection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "Oobe%el%RtpAndSigUpdate" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Real-Time Protection" /v "RealtimeScanDirection" /t %dw% /d 2 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Spynet" /v "%dl%BlockAtFirstSeen" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Spynet" /v "LocalSettingOverrideSpynetReporting" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Spynet" /v "SpynetReporting" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%spmwd%\MpEngine" /v "%dl%GradualRelease" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\MpEngine" /v "%el%FileHashComputation" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\MpEngine" /v "MpBafsExtendedTimeout" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\MpEngine" /v "MpCloudBlockLevel" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\MpEngine" /v "Mp%el%Pus" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\NIS" /v "%dl%DatagramProcessing" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\NIS" /v "%dl%ProtocolRecognition" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\NIS" /v "AllowSwitchToAsyncInspection" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\NIS" /v "%el%ConvertWarnToBlock" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\NIS\Consumers\IPS" /v "%dl%ProtocolRecognition" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\NIS\Consumers\IPS" /v "%dl%SignatureRetirement" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\NIS\Consumers\IPS" /v "ThrottleDetectionEventsRate" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowArchiveScanning" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowBehaviorMonitoring" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowCloudProtection" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowDatagramProcessingOnWinServer" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowEmailScanning" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowFullScanOnMappedNetworkDrives" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowFullScanRemovableDriveScanning" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowIOAVProtection" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowIntrusionPreventionSystem" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowNetworkProtectionDownLevel" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowNetworkProtectionOnWinServer" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowOnAccessProtection" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowRealtimeMonitoring" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowScanningNetworkFiles" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowScriptScanning" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AllowUserUIAccess" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "ASRRules" /t %sz% /d "" /f>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AvgCPULoadFactor" /t %dw% /d 5 /f>nul 2>&1
+%ra% "HKLM\%spmp%" /v "CheckForSignaturesBeforeRunningScan" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "CloudBlockLevel" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "CloudExtendedTimeout" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "DaysToRetainCleanedMalware" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%CatchupFullScan" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%CatchupQuickScan" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%LocalAdminMerge" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%el%ControlledFolderAccess" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%el%LowCPUPriority" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%el%NetworkProtection" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "PUAProtection" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "RealTimeScanDirection" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "ScanParameter" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "ScheduleQuickScanTime" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "ScheduleScanDay" /t %dw% /d 8 /f>nul 2>&1
+%ra% "HKLM\%spmp%" /v "ScheduleScanTime" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "SecurityIntelligenceLocation" /t %sz% /d "" /f>nul 2>&1
+%ra% "HKLM\%spmp%" /v "SignatureUpdateFallbackOrder" /t %sz% /d "" /f>nul 2>&1
+%ra% "HKLM\%spmp%" /v "SignatureUpdateFileSharesSources" /t %sz% /d "" /f>nul 2>&1
+%ra% "HKLM\%spmp%" /v "SignatureUpdateInterval" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "SubmitSamplesConsent" /t %dw% /d 2 /f>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "%dl%AsyncScanOnOpen" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "%dl%BehaviorMonitoring" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "%dl%InformationProtectionControl" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "%dl%IntrusionPreventionSystem" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "%dl%IOAVProtection" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "%dl%OnAccessProtection" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "%dl%RawWriteNotification" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "%dl%RealtimeMonitoring" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "%dl%ScanOnRealtime%el%" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "%dl%ScriptScanning" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "IOAVMaxSize" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "LocalSettingOverride%dl%BehaviorMonitoring" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "LocalSettingOverride%dl%IntrusionPreventionSystem" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "LocalSettingOverride%dl%IOAVProtection" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "LocalSettingOverride%dl%OnAccessProtection" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "LocalSettingOverride%dl%RealtimeMonitoring" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "LocalSettingOverrideRealtimeScanDirection" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "Oobe%el%RtpAndSigUpdate" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "RealtimeScanDirection" /t %dw% /d 2 /f>nul 2>&1
+%ra% "HKLM\%spmwd%\Spynet" /v "%dl%BlockAtFirstSeen" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Spynet" /v "LocalSettingOverrideSpynetReporting" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Spynet" /v "SpynetReporting" %d0%>nul 2>&1
 %ra% "HKLM\%spmwd%\Spynet" /v "SubmitSamplesConsent" /t %dw% /d 2 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Signature Updates" /v "%dl%ScanOnUpdate" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Signature Updates" /v "%dl%ScheduledSignatureUpdateOnBattery" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Signature Updates" /v "%dl%UpdateOnStartupWithoutEngine" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Signature Updates" /v "ForceUpdateFromMU" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Signature Updates" /v "MeteredConnectionUpdates" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Signature Updates" /v "RealtimeSignatureDelivery" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%spmwd%\Signature Updates" /v "%dl%ScanOnUpdate" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Signature Updates" /v "%dl%ScheduledSignatureUpdateOnBattery" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Signature Updates" /v "%dl%UpdateOnStartupWithoutEngine" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Signature Updates" /v "ForceUpdateFromMU" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Signature Updates" /v "MeteredConnectionUpdates" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Signature Updates" /v "RealtimeSignatureDelivery" %d0%>nul 2>&1
 %ra% "HKLM\%spmwd%\Signature Updates" /v "ScheduleTime" /t %dw% /d 1440 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Signature Updates" /v "SharedSignatureRootUpdateAtScheduledTimeOnly" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Signature Updates" /v "Signature%dl%Notification" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%spmwd%\Signature Updates" /v "SharedSignatureRootUpdateAtScheduledTimeOnly" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Signature Updates" /v "Signature%dl%Notification" %d1%>nul 2>&1
 %ra% "HKLM\%spmwd%\Signature Updates" /v "SignatureUpdateCatchupInterval" /t %dw% /d 2 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Signature Updates" /v "UpdateOnStartUp" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%spmwd%\Signature Updates" /v "UpdateOnStartUp" %d0%>nul 2>&1
 %ra% "HKLM\%spmwd%\Remediation\Behavioral Network Blocks\Brute Force Protection" /v "BruteForceProtectionConfiguredState" /t %dw% /d 4 /f>nul 2>&1
 %ra% "HKLM\%spmwd%\Remediation\Behavioral Network Blocks\Remote Encryption Protection" /v "RemoteEncryptionProtectionConfiguredState" /t %dw% /d 4 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Reporting" /v "%dl%EnhancedNotifications" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Reporting" /v "%dl%GenericRePorts" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Reporting" /v "%el%DynamicSignatureDroppedEventReporting" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Reporting" /v "WppTracingComponents" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Reporting" /v "WppTracingLevel" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "%dl%ArchiveScanning" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "%dl%CatchupFullScan" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "%dl%CatchupQuickScan" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "%dl%EmailScanning" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "%dl%Heuristics" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "%dl%PackedExeScanning" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "%dl%RemovableDriveScanning" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "%dl%ReparsePointScanning" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "%dl%RestorePoint" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "%dl%ScanningMappedNetworkDrivesForFullScan" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "%dl%ScanningNetworkFiles" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "AllowPause" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "ArchiveMaxDepth" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "ArchiveMaxSize" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%spmwd%\Reporting" /v "%dl%EnhancedNotifications" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Reporting" /v "%dl%GenericRePorts" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Reporting" /v "%el%DynamicSignatureDroppedEventReporting" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Reporting" /v "WppTracingComponents" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Reporting" /v "WppTracingLevel" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "%dl%ArchiveScanning" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "%dl%CatchupFullScan" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "%dl%CatchupQuickScan" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "%dl%EmailScanning" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "%dl%Heuristics" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "%dl%PackedExeScanning" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "%dl%RemovableDriveScanning" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "%dl%ReparsePointScanning" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "%dl%RestorePoint" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "%dl%ScanningMappedNetworkDrivesForFullScan" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "%dl%ScanningNetworkFiles" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "AllowPause" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "ArchiveMaxDepth" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "ArchiveMaxSize" %d0%>nul 2>&1
 %ra% "HKLM\%spmwd%\Scan" /v "AvgCPULoadFactor" /t %dw% /d 5 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "CheckForSignaturesBeforeRunningScan" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "LocalSettingOverrideAvgCPULoadFactor" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "LocalSettingOverrideScanParameters" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "LocalSettingOverrideScheduleDay" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "LocalSettingOverrideScheduleQuickScanTime" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "LocalSettingOverrideScheduleTime" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "LowCpuPriority" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "QuickScanIncludeExclusions" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "ScanOnlyIfIdle" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Scan" /v "ThrottleForScheduledScanOnly" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "CheckForSignaturesBeforeRunningScan" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "LocalSettingOverrideAvgCPULoadFactor" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "LocalSettingOverrideScanParameters" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "LocalSettingOverrideScheduleDay" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "LocalSettingOverrideScheduleQuickScanTime" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "LocalSettingOverrideScheduleTime" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "LowCpuPriority" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "QuickScanIncludeExclusions" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "ScanOnlyIfIdle" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Scan" /v "ThrottleForScheduledScanOnly" %d0%>nul 2>&1
 %ra% "HKLM\%spmwd%\Quarantine" /v "PurgeItemsAfterDelay" /t %dw% /d 30 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\Quarantine" /v "LocalSettingOverridePurgeItemsAfterDelay" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\%wd% Exploit Guard\ASR" /v "ExploitGuard_ASR_Rules" /t %dw% /d 0 /f>nul 2>&1
-%rd% "HKLM\%spmwd%\%wd% Exploit Guard\ASR" /v "ExploitGuard_ASR_ASROnlyPerRuleExclusions" /f>nul 2>&1
-%ra% "HKLM\%spmwd%\%wd% Exploit Guard\Controlled Folder Access" /v "%el%ControlledFolderAccess" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd%\%wd% Exploit Guard\Network Protection" /v "%el%NetworkProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spmwd% Security Center\App and Browser protection" /v "DisallowExploitProtectionOverride" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spm%\Edge" /v "%ss%%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Edge" /v "%ss%Pua%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Edge" /v "PreventOverride" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\MicrosoftEdge\PhishingFilter" /v "%el%dV9" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\MicrosoftEdge\PhishingFilter" /v "PreventOverride" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\MicrosoftEdge\PhishingFilter" /v "PreventOverrideAppRepUnknown" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\System" /v "%el%%ss%" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%spmwd%\Quarantine" /v "LocalSettingOverridePurgeItemsAfterDelay" %d0%>nul 2>&1
+%ra% "HKLM\%spweg%\ASR" /v "ExploitGuard_ASR_Rules" %d0%>nul 2>&1
+%rd% "HKLM\%spweg%\ASR" /v "ExploitGuard_ASR_ASROnlyPerRuleExclusions" /f>nul 2>&1
+%ra% "HKLM\%spweg%\Controlled Folder Access" /v "%el%ControlledFolderAccess" %d0%>nul 2>&1
+%ra% "HKLM\%spweg%\Network Protection" /v "%el%NetworkProtection" %d0%>nul 2>&1
+%ra% "HKLM\%wsc%\App and Browser protection" /v "DisallowExploitProtectionOverride" %d1%>nul 2>&1
+%ra% "HKLM\%spm%\Edge" /v "%ss%%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Edge" /v "%ss%Pua%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Edge" /v "PreventOverride" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\MicrosoftEdge\PhishingFilter" /v "%el%dV9" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\MicrosoftEdge\PhishingFilter" /v "PreventOverride" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\MicrosoftEdge\PhishingFilter" /v "PreventOverrideAppRepUnknown" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\System" /v "%el%%ss%" %d0%>nul 2>&1
 %rd% "HKLM\%spm%\Windows\System" /v "Shell%ss%Level" /f>nul 2>&1
-%ra% "HKLM\%spmwd%\%ss%" /v "ConfigureAppInstallControl%el%d" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%spmwd%\%ss%" /v "ConfigureAppInstallControl%el%d" %d1%>nul 2>&1
 %ra% "HKLM\%spmwd%\%ss%" /v "ConfigureAppInstallControl" /t %sz% /d "Anywhere" /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\WTDS\Components" /v "Service%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\WTDS\Components" /v "NotifyUnsafeApp" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\WTDS\Components" /v "NotifyMalicious" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\WTDS\Components" /v "NotifyPasswordReuse" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\WTDS\Components" /v "CaptureThreatWindow" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "DeployConfigCIPolicy" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "%el%VirtualizationBasedSecurity" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "HVCIMATRequired" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "HypervisorEnforcedCodeIntegrity" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "LsaCfgFlags" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%spm%\Windows\WTDS\Components" /v "Service%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\WTDS\Components" /v "NotifyUnsafeApp" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\WTDS\Components" /v "NotifyMalicious" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\WTDS\Components" /v "NotifyPasswordReuse" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\WTDS\Components" /v "CaptureThreatWindow" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "DeployConfigCIPolicy" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "RequirePlatformSecurityFeatures" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "%el%VirtualizationBasedSecurity" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "HVCIMATRequired" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "HypervisorEnforcedCodeIntegrity" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "LsaCfgFlags" %d0%>nul 2>&1
 %rd% "HKLM\%spm%\Windows\DeviceGuard" /v "ConfigCIPolicyFilePath" /f>nul 2>&1
-%rd% "HKLM\%spm%\Windows\DeviceGuard" /v "ConfigureKernelShadowStacksLaunch" /f>nul 2>&1
+%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "ConfigureKernelShadowStacksLaunch" /t %dw% /d 2 /f>nul 2>&1
+%ra% "HKLM\%spm%\Windows\DeviceGuard" /v "ConfigureSystemGuardLaunch" /t %dw% /d 2 /f>nul 2>&1
 %rd% "HKLM\%spm%\Windows\DeviceGuard" /v "MachineIdentityIsolation" /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\System" /v "RunAsPPL" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\%cv%\Internet Settings\Zones\3" /v "180F" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3" /v "180F" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowArchiveScanning" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowBehaviorMonitoring" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowCloudProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowEmailScanning" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowFullScanOnMappedNetworkDrives" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowFullScanRemovableDriveScanning" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowIntrusionPreventionSystem" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowIOAVProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowOnAccessProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowRealtimeMonitoring" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowScanningNetworkFiles" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowScriptScanning" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AllowUserUIAccess" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AttackSurfaceReductionOnlyExclusions" /t %sz% /d "" /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AttackSurfaceReductionRules" /t %sz% /d "" /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "AvgCPULoadFactor" /t %dw% /d 5 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "CheckForSignaturesBeforeRunningScan" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "CloudBlockLevel" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "CloudExtendedTimeout" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "DaysToRetainCleanedMalware" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "%dl%CatchupFullScan" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "%dl%CatchupQuickScan" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "%el%ControlledFolderAccess" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "%el%LowCPUPriority" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "%el%NetworkProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "PUAProtection" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "RealTimeScanDirection" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "ScanParameter" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "ScheduleQuickScanTime" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "ScheduleScanDay" /t %dw% /d "8" /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "ScheduleScanTime" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "SignatureUpdateInterval" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "SubmitSamplesConsent" /t %dw% /d 2 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%df%er" /v "ThreatSeverityDefaultAction" /t %sz% /d "" /f>nul 2>&1
-%ra% "HKLM\%smpm%\%ss%" /v "%el%AppInstallControl" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%ss%" /v "%el%%ss%InShell" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smpm%\%ss%" /v "PreventOverrideForFilesInShell" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\Policies\Attachments" /v "ScanWithAntiVirus" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%spm%\Windows\System" /v "RunAsPPL" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\%cv%\Internet Settings\Zones\3" /v "180F" %d0%>nul 2>&1
+%ra% "HKLM\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3" /v "180F" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowArchiveScanning" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowBehaviorMonitoring" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowCloudProtection" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowEmailScanning" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowFullScanOnMappedNetworkDrives" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowFullScanRemovableDriveScanning" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowIntrusionPreventionSystem" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowIOAVProtection" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowOnAccessProtection" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowRealtimeMonitoring" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowScanningNetworkFiles" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowScriptScanning" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AllowUserUIAccess" %d1%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AttackSurfaceReductionOnlyExclusions" /t %sz% /d "" /f>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AttackSurfaceReductionRules" /t %sz% /d "" /f>nul 2>&1
+%ra% "HKLM\%smpd%" /v "AvgCPULoadFactor" /t %dw% /d 5 /f>nul 2>&1
+%ra% "HKLM\%smpd%" /v "CheckForSignaturesBeforeRunningScan" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "CloudBlockLevel" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "CloudExtendedTimeout" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "DaysToRetainCleanedMalware" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "%dl%CatchupFullScan" %d1%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "%dl%CatchupQuickScan" %d1%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "%el%ControlledFolderAccess" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "%el%LowCPUPriority" %d1%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "%el%NetworkProtection" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "PUAProtection" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "RealTimeScanDirection" %d1%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "ScanParameter" %d1%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "ScheduleQuickScanTime" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "ScheduleScanDay" /t %dw% /d "8" /f>nul 2>&1
+%ra% "HKLM\%smpd%" /v "ScheduleScanTime" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "SignatureUpdateInterval" %d0%>nul 2>&1
+%ra% "HKLM\%smpd%" /v "SubmitSamplesConsent" /t %dw% /d 2 /f>nul 2>&1
+%ra% "HKLM\%smpd%" /v "ThreatSeverityDefaultAction" /t %sz% /d "" /f>nul 2>&1
+%ra% "HKLM\%smpm%\%ss%" /v "%el%AppInstallControl" %d0%>nul 2>&1
+%ra% "HKLM\%smpm%\%ss%" /v "%el%%ss%InShell" %d0%>nul 2>&1
+%ra% "HKLM\%smpm%\%ss%" /v "PreventOverrideForFilesInShell" %d0%>nul 2>&1
+%ra% "HKLM\%att%" /v "ScanWithAntiVirus" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%" /v "%dl%SpecialRunningModes" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Features" /v "%dl%CoreService1DSTelemetry" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Features" /v "%dl%CoreServiceECSIntegration" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "AiAgentProtection" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "AiAgentNetworkInspection" %d0%>nul 2>&1
+%ra% "HKLM\%spmwd%\%rtp%" /v "%dl%AntiSpywareRealtimeProtection" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Threats" /v "Threats_ThreatSeverityDefaultAction" %d1%>nul 2>&1
+%ra% "HKLM\%spmwd%\Threats\ThreatSeverityDefaultAction" /v "1" /t %sz% /d "6" /f>nul 2>&1
+%ra% "HKLM\%spmwd%\Threats\ThreatSeverityDefaultAction" /v "2" /t %sz% /d "6" /f>nul 2>&1
+%ra% "HKLM\%spmwd%\Threats\ThreatSeverityDefaultAction" /v "4" /t %sz% /d "6" /f>nul 2>&1
+%ra% "HKLM\%spmwd%\Threats\ThreatSeverityDefaultAction" /v "5" /t %sz% /d "6" /f>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AiAgentProtection" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "AiAgentNetworkInspection" %d0%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%CoreServiceTelemetry" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%CoreServiceECSIntegration" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%CacheMaintenance" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%NetworkFileAccessTimeRestoration" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%NetworkProtectionPerfTelemetry" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%DatagramProcessing" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%DnsParsing" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%DnsOverTcpParsing" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%HttpParsing" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%TlsParsing" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%FtpParsing" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%SmtpParsing" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%SshParsing" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%RdpParsing" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%QuicParsing" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%dl%InboundConnectionFiltering" %d1%>nul 2>&1
+%ra% "HKLM\%spmp%" /v "%el%DnsSinkhole" %d0%>nul 2>&1
 %ifNdef% NotDisableSecHealth (
 	%msg% "Hide some security pages..." "Скрытие некоторых страниц безопасности..."
-	%ra% "HKLM\%spmwd% Security Center\Account protection" /v "UILockdown" /t %dw% /d 1 /f>nul 2>&1	
-	%ra% "HKLM\%spmwd% Security Center\Device performance and health" /v "UILockdown" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%spmwd% Security Center\Family options" /v "UILockdown" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%spmwd% Security Center\Firewall and network protection" /v "UILockdown" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%spmwd% Security Center\Notifications" /v "%dl%Notifications" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%spmwd%\UX Configuration" /v "UILockdown" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%spmwd%\UX Configuration" /v "Notification_Suppress" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%spmwd%\UX Configuration" /v "SuppressRebootNotification" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "%dl%AccountProtectionUI" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "%dl%AppBrowserUI" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "%dl%ClearTpmButton" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "%dl%DeviceSecurityUI" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "%dl%EnhancedNotifications" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "%dl%FamilyUI" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "%dl%HealthUI" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "%dl%NetworkUI" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "%dl%Notifications" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "%dl%TpmFirmwareUpdateWarning" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "%dl%VirusUI" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "DisallowExploitProtectionOverride" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "HideRansomwareDataRecovery" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "HideSecureBoot" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "HideTPMTroubleshooting" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smpm%\Windows%df%erSecurityCenter" /v "HideWindowsSecurityNotificationAreaControl" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%spmwd% Security Center\Device security" /v "%dl%ClearTpmButton" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%spmwd% Security Center\Device security" /v "%dl%TpmFirmwareUpdateWarning" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%spmwd% Security Center\Device security" /v "HideSecureBoot" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%spmwd% Security Center\Device security" /v "HideTPMTroubleshooting" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%spmwd% Security Center\Virus and threat protection" /v "HideRansomwareRecovery" /t %dw% /d 1 /f>nul 2>&1
+	%ra% "HKLM\%wsc%\Account protection" /v "UILockdown" %d1%>nul 2>&1	
+	%ra% "HKLM\%wsc%\Device performance and health" /v "UILockdown" %d1%>nul 2>&1
+	%ra% "HKLM\%wsc%\Family options" /v "UILockdown" %d1%>nul 2>&1
+	%ra% "HKLM\%wsc%\Firewall and network protection" /v "UILockdown" %d1%>nul 2>&1
+	%ra% "HKLM\%wsc%\Notifications" /v "%dl%Notifications" %d1%>nul 2>&1
+	%ra% "HKLM\%spmwd%\UX Configuration" /v "UILockdown" %d1%>nul 2>&1
+	%ra% "HKLM\%spmwd%\UX Configuration" /v "Notification_Suppress" %d1%>nul 2>&1
+	%ra% "HKLM\%spmwd%\UX Configuration" /v "SuppressRebootNotification" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "%dl%AccountProtectionUI" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "%dl%AppBrowserUI" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "%dl%ClearTpmButton" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "%dl%DeviceSecurityUI" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "%dl%EnhancedNotifications" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "%dl%FamilyUI" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "%dl%HealthUI" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "%dl%NetworkUI" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "%dl%Notifications" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "%dl%TpmFirmwareUpdateWarning" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "%dl%VirusUI" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "DisallowExploitProtectionOverride" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "HideRansomwareDataRecovery" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "HideSecureBoot" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "HideTPMTroubleshooting" %d1%>nul 2>&1
+	%ra% "HKLM\%smps%" /v "HideWindowsSecurityNotificationAreaControl" %d1%>nul 2>&1
+	%ra% "HKLM\%wsc%\Device security" /v "%dl%ClearTpmButton" %d1%>nul 2>&1
+	%ra% "HKLM\%wsc%\Device security" /v "%dl%TpmFirmwareUpdateWarning" %d1%>nul 2>&1
+	%ra% "HKLM\%wsc%\Device security" /v "HideSecureBoot" %d1%>nul 2>&1
+	%ra% "HKLM\%wsc%\Device security" /v "HideTPMTroubleshooting" %d1%>nul 2>&1
+	%ra% "HKLM\%wsc%\Virus and threat protection" /v "HideRansomwareRecovery" %d1%>nul 2>&1
 )
-%ifNdef% NotHideSystray %ra% "HKLM\%spmwd% Security Center\Systray" /v "HideSystray" /t %dw% /d 1 /f>nul 2>&1
-%ifdef% DisableCIPolicies %ra% "HKLM\%spmwd% Security Center\Device security" /v "UILockdown" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd% Security Center\App and Browser protection" /v "UILockdown" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spmwd% Security Center\Virus and threat protection" /v "UILockdown" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spm%\MRT" /v "DontOfferThroughWUAU" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%spm%\MRT" /v "DontReportInfectionInformation" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\Policies\System\Audit" /v "ProcessCreationIncludeCmdLine_%el%d" /t %dw% /d 0 /f>nul 2>&1
+%ifNdef% NotHideSystray %ra% "HKLM\%wsc%\Systray" /v "HideSystray" %d1%>nul 2>&1
+%ifdef% DisableCIPolicies %ra% "HKLM\%wsc%\Device security" /v "UILockdown" %d1%>nul 2>&1
+%ra% "HKLM\%wsc%\App and Browser protection" /v "UILockdown" %d1%>nul 2>&1
+%ra% "HKLM\%wsc%\Virus and threat protection" /v "UILockdown" %d1%>nul 2>&1
+%ra% "HKLM\%spm%\MRT" /v "DontOfferThroughWUAU" %d1%>nul 2>&1
+%ra% "HKLM\%spm%\MRT" /v "DontReportInfectionInformation" %d1%>nul 2>&1
+%ra% "HKLM\%smw%\%cv%\Policies\System\Audit" /v "ProcessCreationIncludeCmdLine_%el%d" %d0%>nul 2>&1
 %ra% "HKLM\System\CurrentControlSet\Policies\EarlyLaunch" /v "DriverLoadPolicy" /t %dw% /d 7 /f>nul 2>&1
 %ifdef% NotDisableSecHealth goto :EndHideSetting
 %msg% "Hide some settings..." "Скрытие некоторых настроек..."
@@ -2477,63 +2733,64 @@ exit /b
 
 :TasksForReDisabling
 %msg% "Adding tasks to the scheduler for re-disabling after updates..." "Добавление заданий в планировщик для пере-отключения после обновлений..."
-%schtasks% /Query 2>nul | %findstr% /C:"ReDisabling %df%er">nul 2>&1&&(chcp 437 >nul 2>&1&%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "Get-ScheduledTask -TaskPath \"\ReDisabling %df%er\*\" | Unregister-ScheduledTask -Confirm:$false">nul 2>&1&chcp 65001 >nul 2>&1)
+%schtasks% /Query 2>nul | %findstr% /C:"ReDisabling %df%er">nul 2>&1&&(chcp 437 >nul 2>&1&%psc% -c "Get-ScheduledTask -TaskPath \"\ReDisabling %df%er\*\" | Unregister-ScheduledTask -Confirm:$false">nul 2>&1&chcp 65001 >nul 2>&1)
 %schtasks% /Delete /tn "ReDisabling %df%er\Events" /f>nul 2>&1
 %schtasks% /Delete /tn "ReDisabling %df%er\Tasks" /f>nul 2>&1
 %schtasks% /Delete /tn "ReDisabling %df%er" /f>nul 2>&1                
 %schtasks% /Create /tn "ReDisabling %df%er\Group Policies Update"                                             /tr "powershell.exe -NoP -Wi H -C gpupdate /force" /sc onlogon /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
 %ifNdef% Registry goto :SkipReDisablingRegTasks
-%schtasks% /Create /tn "ReDisabling %df%er\Smartscreen ReDisable"                                             /tr "cmd.exe /c reg.exe delete \"HKLM\%scl%\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}\" /f & reg.exe delete \"HKLM\SOFTWARE\WOW6432Node\Classes\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}\" /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1 
-%schtasks% /Create /tn "ReDisabling %df%er\Tasks\%wd% Cache Maintenance"                                      /tr "schtasks /change /tn \"Microsoft\Windows\%wd%\%wd% Cache Maintenance\" /disable" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Tasks\%wd% Cleanup"                                                /tr "schtasks /change /tn \"Microsoft\Windows\%wd%\%wd% Cleanup\" /disable"           /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Tasks\%wd% Scheduled Scan"                                         /tr "schtasks /change /tn \"Microsoft\Windows\%wd%\%wd% Scheduled Scan\" /disable"    /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Tasks\%wd% Verification"                                           /tr "schtasks /change /tn \"Microsoft\Windows\%wd%\%wd% Verification\" /disable"      /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Tasks\%wd% Update"                                                 /tr "schtasks /change /tn \"Microsoft\Windows\%wd%\%wd% Update\" /disable"            /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Tasks\AppID %ss%Specific"                                   /tr "schtasks /change /tn \"Microsoft\Windows\AppID\%ss%Specific\" /disable"                           /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Tasks\AppID PolicyConverter"                                       /tr "schtasks /change /tn \"Microsoft\Windows\AppID\PolicyConverter\" /disable"                               /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Tasks\AppID VerifiedPublisherCertStoreCheck"                       /tr "schtasks /change /tn \"Microsoft\Windows\AppID\VerifiedPublisherCertStoreCheck\" /disable"               /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Tasks\ExploitGuard MDM policy Refresh OFF"                         /tr "schtasks /change /tn \"Microsoft\Windows\ExploitGuard\ExploitGuard MDM policy Refresh\" /disable"        /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Tasks\Windows Error Reporting QueueReporting"                      /tr "schtasks /change /tn \"Microsoft\Windows\Windows Error Reporting\QueueReporting\" /disable"              /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Events\AppID Operational"                                          /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%AppID/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Events\AppLocker EXE and DLL"                                      /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%AppLocker/EXE and DLL\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Events\AppLocker MSI and Script"                                   /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%AppLocker/MSI and Script\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Events\AppLocker Packaged app-Deployment"                          /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%AppLocker/Packaged app-Deployment\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Events\AppLocker Packaged app-Execution"                           /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%AppLocker/Packaged app-Execution\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\CodeIntegrity Operational"                                  /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%CodeIntegrity/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\DeviceGuard Operational"                                    /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%DeviceGuard/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-Adminless Operational"                             /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%Security-Adminless/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-Audit-Configuration-Client Operational"            /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%Security-Audit-Configuration-Client/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-EnterpriseData-FileRevocationManager Operational"  /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%Security-EnterpriseData-FileRevocationManager/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-Isolation-BrokeringFileSystem Operational"         /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%Security-Isolation-BrokeringFileSystem/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-LessPrivilegedAppContainer Operational"            /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%Security-LessPrivilegedAppContainer/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-Mitigations KernelMode"                            /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%Security-Mitigations/KernelMode\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-Mitigations UserMode"                              /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%Security-Mitigations/UserMode\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-Netlogon Operational"                              /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%Security-Netlogon/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-SPP-UX-GenuineCenter-Logging Operational"          /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%Security-SPP-UX-GenuineCenter-Logging/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-SPP-UX-Notifications ActionCenter"                 /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%Security-SPP-UX-Notifications/ActionCenter\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-UserConsentVerifier Audit"                         /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%Security-UserConsentVerifier/Audit\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\SecurityMitigationsBroker Operational"                      /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%SecurityMitigationsBroker/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\SENSE Operational"                                          /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%SENSE/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\SenseIR Operational"                                        /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%SenseIR/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\WDAG-PolicyEvaluator-CSP Operational"                       /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%WDAG-PolicyEvaluator-CSP/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\WDAG-PolicyEvaluator-GP Operational"                        /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%WDAG-PolicyEvaluator-GP/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\%wd% Operational"                                           /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%%wd%/Operational\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\%wd% WHC"                                                   /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%%wd%/WHC\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
-%schtasks% /Create /tn "ReDisabling %df%er\Events\Windows Firewall With Advanced Security ConnectionSecurity" /tr "reg.exe add \"HKLM\%smw%\%cv%\%evt%Windows Firewall With Advanced Security/ConnectionSecurity\" /v \"%el%d\" /t %dw% /d 0 /f" /sc ONSTART /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Smartscreen ReDisable"                                             /tr "cmd.exe /c reg.exe delete \"HKLM\%scl%\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}\" /f & reg.exe delete \"HKLM\SOFTWARE\WOW6432Node\Classes\CLSID\{a463fcb9-6b1c-4e0d-a80b-a2ca7999e25d}\" /f" %tiT%>nul 2>&1 
+%schtasks% /Create /tn "ReDisabling %df%er\Tasks\%wd% Cache Maintenance"                                      /tr "schtasks /change /tn \"Microsoft\Windows\%wd%\%wd% Cache Maintenance\" /disable" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Tasks\%wd% Cleanup"                                                /tr "schtasks /change /tn \"Microsoft\Windows\%wd%\%wd% Cleanup\" /disable"           %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Tasks\%wd% Scheduled Scan"                                         /tr "schtasks /change /tn \"Microsoft\Windows\%wd%\%wd% Scheduled Scan\" /disable"    %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Tasks\%wd% Verification"                                           /tr "schtasks /change /tn \"Microsoft\Windows\%wd%\%wd% Verification\" /disable"      %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Tasks\%wd% Update"                                                 /tr "schtasks /change /tn \"Microsoft\Windows\%wd%\%wd% Update\" /disable"            %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Tasks\AppID %ss%Specific"                                   /tr "schtasks /change /tn \"Microsoft\Windows\AppID\%ss%Specific\" /disable"                           %tiT%>nul 2>&1
+%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Tasks\AppID PolicyConverter"                                       /tr "schtasks /change /tn \"Microsoft\Windows\AppID\PolicyConverter\" /disable"                               %tiT%>nul 2>&1
+%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Tasks\AppID VerifiedPublisherCertStoreCheck"                       /tr "schtasks /change /tn \"Microsoft\Windows\AppID\VerifiedPublisherCertStoreCheck\" /disable"               %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Tasks\ExploitGuard MDM policy Refresh OFF"                         /tr "schtasks /change /tn \"Microsoft\Windows\ExploitGuard\ExploitGuard MDM policy Refresh\" /disable"        %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Tasks\Windows Error Reporting QueueReporting"                      /tr "schtasks /change /tn \"Microsoft\Windows\Windows Error Reporting\QueueReporting\" /disable"              %tiT%>nul 2>&1
+%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Events\AppID Operational"                                          /tr "reg.exe add \"HKLM\%evc%AppID/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Events\AppLocker EXE and DLL"                                      /tr "reg.exe add \"HKLM\%evc%AppLocker/EXE and DLL\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Events\AppLocker MSI and Script"                                   /tr "reg.exe add \"HKLM\%evc%AppLocker/MSI and Script\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Events\AppLocker Packaged app-Deployment"                          /tr "reg.exe add \"HKLM\%evc%AppLocker/Packaged app-Deployment\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%ifdef% DisableAppLocker %schtasks% /Create /tn "ReDisabling %df%er\Events\AppLocker Packaged app-Execution"                           /tr "reg.exe add \"HKLM\%evc%AppLocker/Packaged app-Execution\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\CodeIntegrity Operational"                                  /tr "reg.exe add \"HKLM\%evc%CodeIntegrity/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\DeviceGuard Operational"                                    /tr "reg.exe add \"HKLM\%evc%DeviceGuard/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-Adminless Operational"                             /tr "reg.exe add \"HKLM\%evc%Security-Adminless/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-Audit-Configuration-Client Operational"            /tr "reg.exe add \"HKLM\%evc%Security-Audit-Configuration-Client/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-EnterpriseData-FileRevocationManager Operational"  /tr "reg.exe add \"HKLM\%evc%Security-EnterpriseData-FileRevocationManager/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-Isolation-BrokeringFileSystem Operational"         /tr "reg.exe add \"HKLM\%evc%Security-Isolation-BrokeringFileSystem/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-LessPrivilegedAppContainer Operational"            /tr "reg.exe add \"HKLM\%evc%Security-LessPrivilegedAppContainer/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-Mitigations KernelMode"                            /tr "reg.exe add \"HKLM\%evc%Security-Mitigations/KernelMode\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-Mitigations UserMode"                              /tr "reg.exe add \"HKLM\%evc%Security-Mitigations/UserMode\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-Netlogon Operational"                              /tr "reg.exe add \"HKLM\%evc%Security-Netlogon/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-SPP-UX-GenuineCenter-Logging Operational"          /tr "reg.exe add \"HKLM\%evc%Security-SPP-UX-GenuineCenter-Logging/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-SPP-UX-Notifications ActionCenter"                 /tr "reg.exe add \"HKLM\%evc%Security-SPP-UX-Notifications/ActionCenter\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\Security-UserConsentVerifier Audit"                         /tr "reg.exe add \"HKLM\%evc%Security-UserConsentVerifier/Audit\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\SecurityMitigationsBroker Operational"                      /tr "reg.exe add \"HKLM\%evc%SecurityMitigationsBroker/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\SENSE Operational"                                          /tr "reg.exe add \"HKLM\%evc%SENSE/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\SenseIR Operational"                                        /tr "reg.exe add \"HKLM\%evc%SenseIR/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\WDAG-PolicyEvaluator-CSP Operational"                       /tr "reg.exe add \"HKLM\%evc%WDAG-PolicyEvaluator-CSP/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\WDAG-PolicyEvaluator-GP Operational"                        /tr "reg.exe add \"HKLM\%evc%WDAG-PolicyEvaluator-GP/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\%wd% Operational"                                           /tr "reg.exe add \"HKLM\%evc%%wd%/Operational\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\%wd% WHC"                                                   /tr "reg.exe add \"HKLM\%evc%%wd%/WHC\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\Windows Firewall With Advanced Security ConnectionSecurity" /tr "reg.exe add \"HKLM\%evc%Windows Firewall With Advanced Security/ConnectionSecurity\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Events\NIS-Driver-WFP Diagnostic"                                  /tr "reg.exe add \"HKLM\%smw%\%cv%\WINEVT\Channels\NIS-Driver-WFP/Diagnostic\" /v \"%el%d\" %d0%" %tiT%>nul 2>&1
 :SkipReDisablingRegTasks
 echo @echo off >"%sysdir%Re%dl%%df%er.cmd"
 echo chcp 65001 >>"%sysdir%Re%dl%%df%er.cmd"
 echo set df=Defend>>"%sysdir%Re%dl%%df%er.cmd"
 echo set dl=Disable>>"%sysdir%Re%dl%%df%er.cmd"
-%ifdef% NotDisableSecHealth  echo set "procs='MsMpEng.exe','MsMpEngCP.exe','NisSrv.exe','smartscreen.exe','MsSense.exe','MpCmdRun.exe','Mp%%df%%erCoreService.exe'">>"%sysdir%Re%dl%%df%er.cmd"
-%ifNdef% NotDisableSecHealth echo set "procs='SecurityHealthService.exe','SecurityHealthHost.exe','SecHealthUI.exe','SecurityHealthSystray.exe','MsMpEng.exe','MsMpEngCP.exe','NisSrv.exe','smartscreen.exe','MsSense.exe','MpCmdRun.exe','Mp%%df%%erCoreService.exe'">>"%sysdir%Re%dl%%df%er.cmd"
-%ifdef% NotDisableSecHealth  echo set "servs='Win%%df%%','MDCoreSvc','MsSecCore','WdNisSvc','Sense','webthreatdefsvc','webthreatdefusersvc','WdNisDrv','WdAiNisDrv','WdDevFlt','WdFilter','WdBoot','MsSecWfp','MsSecFlt','wtd','wesp','wespelam','KslD'">>"%sysdir%Re%dl%%df%er.cmd"
-%ifNdef% NotDisableSecHealth %ifNdef% NotDisableWscsvc echo set "servs='SecurityHealthService','Win%%df%%','MDCoreSvc','MsSecCore','WdNisSvc','Sense','SgrmBroker','webthreatdefsvc','webthreatdefusersvc','WdNisDrv','WdAiNisDrv','WdDevFlt','WdFilter','WdBoot','SgrmAgent','MsSecWfp','MsSecFlt','wtd','wesp','wespelam','KslD','wscsvc'">>"%sysdir%Re%dl%%df%er.cmd"
-%ifNdef% NotDisableSecHealth %ifdef%  NotDisableWscsvc echo set "servs='SecurityHealthService','Win%%df%%','MDCoreSvc','MsSecCore','WdNisSvc','Sense','SgrmBroker','webthreatdefsvc','webthreatdefusersvc','WdNisDrv','WdAiNisDrv','WdDevFlt','WdFilter','WdBoot','SgrmAgent','MsSecWfp','MsSecFlt','wtd','wesp','wespelam','KslD'">>"%sysdir%Re%dl%%df%er.cmd"
+%ifdef% NotDisableSecHealth  echo set "procs='MsMpEng.exe','MsMpEngCP.exe','NisSrv.exe','smartscreen.exe','CHXSmartScreen.exe','MsSense.exe','SenseCncProxy.exe','MpCmdRun.exe','Mp%%df%%erCoreService.exe','%%df%%erAiPlatformHost.exe','%%df%%erAgentScan.exe','%%df%%erSessionHelper.exe','MdOdrMcpFilter.exe'">>"%sysdir%Re%dl%%df%er.cmd"
+%ifNdef% NotDisableSecHealth echo set "procs='SecurityHealthService.exe','SecurityHealthHost.exe','SecHealthUI.exe','SecurityHealthSystray.exe','SecurityHealthSetup.exe','MsMpEng.exe','MsMpEngCP.exe','NisSrv.exe','smartscreen.exe','CHXSmartScreen.exe','MsSense.exe','SenseCncProxy.exe','MpCmdRun.exe','Mp%%df%%erCoreService.exe','%%df%%erAiPlatformHost.exe','%%df%%erAgentScan.exe','%%df%%erSessionHelper.exe','MdOdrMcpFilter.exe'">>"%sysdir%Re%dl%%df%er.cmd"
+%ifdef% NotDisableSecHealth  echo set "servs='Win%%df%%','MDCoreSvc','MsSecCore','WdNisSvc','Sense','webthreatdefsvc','webthreatdefusersvc','WdNisDrv','WdAiNisDrv','WdDevFlt','WdFilter','WdBoot','MsSecWfp','MsSecFlt','wtd','wesp','wespelam','KslD','MpKslDrv'">>"%sysdir%Re%dl%%df%er.cmd"
+%ifNdef% NotDisableSecHealth %ifNdef% NotDisableWscsvc echo set "servs='SecurityHealthService','Win%%df%%','MDCoreSvc','MsSecCore','WdNisSvc','Sense','SgrmBroker','webthreatdefsvc','webthreatdefusersvc','WdNisDrv','WdAiNisDrv','WdDevFlt','WdFilter','WdBoot','SgrmAgent','MsSecWfp','MsSecFlt','wtd','wesp','wespelam','KslD','MpKslDrv','wscsvc'">>"%sysdir%Re%dl%%df%er.cmd"
+%ifNdef% NotDisableSecHealth %ifdef%  NotDisableWscsvc echo set "servs='SecurityHealthService','Win%%df%%','MDCoreSvc','MsSecCore','WdNisSvc','Sense','SgrmBroker','webthreatdefsvc','webthreatdefusersvc','WdNisDrv','WdAiNisDrv','WdDevFlt','WdFilter','WdBoot','SgrmAgent','MsSecWfp','MsSecFlt','wtd','wesp','wespelam','KslD','MpKslDrv'">>"%sysdir%Re%dl%%df%er.cmd"
 %ifdef% DisableAppLocker echo set "servs=%%servs%%,'AppID','AppIDSvc','applockerfltr'">>"%sysdir%Re%dl%%df%er.cmd"
-echo powershell -MTA -NoP -NoL -NonI -EP Bypass -c "$procs = %%procs%%; $servs = %%servs%%; foreach ($p in $procs) {gwmi -Query \"SELECT * FROM win32_process WHERE Name='$p'\" | ForEach-Object { $_.Terminate() } };foreach ($s in $servs) { $fl = if($s -eq 'webthreatdefusersvc'){\"Name LIKE 'webthreatdefusersvc\"+[char]37+\"'\"}else{\"Name='$s'\"}; Get-WmiObject Win32_Service -Filter $fl | ForEach-Object { $_.StopService() } };foreach ($p in $procs) {gwmi -Query \"SELECT * FROM win32_process WHERE Name='$p'\" | ForEach-Object { $_.Terminate() } }; foreach ($s in $servs) { $fl = if($s -eq 'webthreatdefusersvc'){\"Name LIKE 'webthreatdefusersvc\"+[char]37+\"'\"}else{\"Name='$s'\"}; Get-WmiObject Win32_Service -Filter $fl | ForEach-Object { $_.StopService() } }">>"%sysdir%Re%dl%%df%er.cmd"
-%ifNdef% NotDisableSecHealth echo for %%%%s in (SecurityHealthService.exe SecurityHealthHost.exe SecurityHealthSystray.exe SecHealthUI.exe MsMpEng.exe MsMpEngCP.exe NisSrv.exe smartscreen.exe MsSense.exe MpCmdRun.exe Mp%%df%%erCoreService.exe) do taskkill /im %%%%~s /t /f>>"%sysdir%Re%dl%%df%er.cmd"
-%ifdef% NotDisableSecHealth  echo for %%%%s in (MsMpEng.exe MsMpEngCP.exe NisSrv.exe smartscreen.exe MsSense.exe MpCmdRun.exe Mp%%df%%erCoreService.exe) do taskkill /im %%%%~s /t /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo powershell -MTA -NoP -NoL -NonI -EP Bypass -c "$procs = %%procs%%; $servs = %%servs%%; for ($i=0; $i -lt 2; $i++) { foreach ($p in $procs) { Get-CimInstance Win32_Process -Filter \"Name='$p'\" -EA 0 | Invoke-CimMethod -MethodName Terminate -EA 0 | Out-Null }; foreach ($s in $servs) { $fl = if($s -eq 'webthreatdefusersvc'){\"Name LIKE 'webthreatdefusersvc\"+[char]37+\"'\"}elseif($s -eq 'MpKslDrv'){\"Name LIKE 'MpKsl\"+[char]37+\"'\"}else{\"Name='$s'\"}; Get-CimInstance Win32_Service -Filter $fl -EA 0 | Invoke-CimMethod -MethodName StopService -EA 0 | Out-Null } }">>"%sysdir%Re%dl%%df%er.cmd"
+%ifNdef% NotDisableSecHealth echo for %%%%s in (SecurityHealthService.exe SecurityHealthHost.exe SecurityHealthSystray.exe SecHealthUI.exe SecurityHealthSetup.exe MsMpEng.exe MsMpEngCP.exe NisSrv.exe smartscreen.exe CHXSmartScreen.exe MsSense.exe SenseCncProxy.exe MpCmdRun.exe Mp%%df%%erCoreService.exe %%df%%erAiPlatformHost.exe %%df%%erAgentScan.exe %%df%%erSessionHelper.exe MdOdrMcpFilter.exe) do taskkill /im %%%%~s /t /f>>"%sysdir%Re%dl%%df%er.cmd"
+%ifdef% NotDisableSecHealth  echo for %%%%s in (MsMpEng.exe MsMpEngCP.exe NisSrv.exe smartscreen.exe CHXSmartScreen.exe MsSense.exe SenseCncProxy.exe MpCmdRun.exe Mp%%df%%erCoreService.exe %%df%%erAiPlatformHost.exe %%df%%erAgentScan.exe %%df%%erSessionHelper.exe MdOdrMcpFilter.exe) do taskkill /im %%%%~s /t /f>>"%sysdir%Re%dl%%df%er.cmd"
 %ifNdef% NotDisableSecHealth %ifNdef% NotDisableWscsvc echo for %%%%s in (SecurityHealthService webthreatdefsvc webthreatdefusersvc wtd wscsvc) do sc stop %%%%~s>>"%sysdir%Re%dl%%df%er.cmd"
 %ifNdef% NotDisableSecHealth %ifdef%  NotDisableWscsvc echo for %%%%s in (SecurityHealthService webthreatdefsvc webthreatdefusersvc wtd) do sc stop %%%%~s>>"%sysdir%Re%dl%%df%er.cmd"
 %ifdef% NotDisableSecHealth  echo for %%%%s in (webthreatdefsvc webthreatdefusersvc wtd) do sc stop %%%%~s>>"%sysdir%Re%dl%%df%er.cmd"
@@ -2549,22 +2806,23 @@ echo reg add "HKLM\SOFTWARE\Microsoft\Windows %%df%%er" /v "ProductType" /t REG_
 echo reg add "HKLM\SOFTWARE\Microsoft\Windows %%df%%er\Features" /v "Protection" /t REG_DWORD /d 0 /f>>"%sysdir%Re%dl%%df%er.cmd"
 echo reg add "HKLM\SOFTWARE\Microsoft\Windows %%df%%er\Features" /v "TamperProtection" /t REG_DWORD /d 4 /f>>"%sysdir%Re%dl%%df%er.cmd"
 echo reg add "HKLM\SOFTWARE\Microsoft\Windows %%df%%er\Features" /v "TamperProtectionSource" /t REG_DWORD /d 2 /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo reg add "HKLM\SOFTWARE\Microsoft\Windows %%df%%er\Real-Time Protection" /v "%%dl%%RealtimeMonitoring" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg query "HKLM\SOFTWARE\Microsoft\Windows %%df%%er\Features\EcsConfigs"^>nul 2^>^&^1^&^&reg add "HKLM\SOFTWARE\Microsoft\Windows %%df%%er\Features\EcsConfigs" /v "MpFC_%el%AiPlatform" /t REG_DWORD /d 0 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg add "HKLM\SOFTWARE\Microsoft\Windows %%df%%er\%rtp%" /v "%%dl%%RealtimeMonitoring" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
 call :CheckAV||goto :SkipRedisableRegPol
 echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er" /v "%%dl%%AntiSpyware" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
 echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er" /v "%%dl%%Antivirus" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
 echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er" /v "PUAProtection" /t REG_DWORD /d 0 /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\Real-Time Protection" /v "%%dl%%AsyncScanOnOpen" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\Real-Time Protection" /v "%%dl%%BehaviorMonitoring" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\Real-Time Protection" /v "%%dl%%InformationProtectionControl" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\Real-Time Protection" /v "%%dl%%IntrusionPreventionSystem" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\Real-Time Protection" /v "%%dl%%IOAVProtection" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\Real-Time Protection" /v "%%dl%%OnAccessProtection" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\Real-Time Protection" /v "%%dl%%RawWriteNotification" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\Real-Time Protection" /v "%%dl%%RealtimeMonitoring" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\Real-Time Protection" /v "%%dl%%ScanOnRealtime%el%" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\Real-Time Protection" /v "%%dl%%ScriptScanning" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\Real-Time Protection" /v "RealtimeScanDirection" /t REG_DWORD /d 2 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\%rtp%" /v "%%dl%%AsyncScanOnOpen" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\%rtp%" /v "%%dl%%BehaviorMonitoring" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\%rtp%" /v "%%dl%%InformationProtectionControl" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\%rtp%" /v "%%dl%%IntrusionPreventionSystem" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\%rtp%" /v "%%dl%%IOAVProtection" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\%rtp%" /v "%%dl%%OnAccessProtection" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\%rtp%" /v "%%dl%%RawWriteNotification" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\%rtp%" /v "%%dl%%RealtimeMonitoring" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\%rtp%" /v "%%dl%%ScanOnRealtime%el%" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\%rtp%" /v "%%dl%%ScriptScanning" /t REG_DWORD /d 1 /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows %%df%%er\%rtp%" /v "RealtimeScanDirection" /t REG_DWORD /d 2 /f>>"%sysdir%Re%dl%%df%er.cmd"
 :SkipRedisableRegPol
 :SkipRedisableRegKeys
 %ifdef% Services echo for %%%%s in (Win%%df%% MDCoreSvc MsSecCore WdNisSvc Sense webthreatdefsvc webthreatdefusersvc WdNisDrv WdAiNisDrv WdBoot WdDevFlt WdFilter MsSecWfp MsSecFlt wtd wesp wespelam KslD) do reg query "HKLM\SYSTEM\CurrentControlSet\Services\%%%%~s"^&^&reg add "HKLM\SYSTEM\CurrentControlSet\Services\%%%%~s" /v "Start" /t REG_DWORD /d 4 /f>>"%sysdir%Re%dl%%df%er.cmd"
@@ -2597,68 +2855,68 @@ echo call :BlockUWP chxapp>>"%sysdir%Re%dl%%df%er.cmd"
 echo exit /b>>"%sysdir%Re%dl%%df%er.cmd"
 echo :BlockUWP>>"%sysdir%Re%dl%%df%er.cmd"
 echo for /f "tokens=*" %%%%a in ('reg query "%uwpsearch%" /f "*%%~1*" /k 2^^^>nul ^^^| findstr /b /i "HKEY_"') do (>>"%sysdir%Re%dl%%df%er.cmd"
-echo 	reg add "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\Deprovisioned\%%%%~nxa" /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo 	reg add "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\EndOfLife\S-1-5-18\%%%%~nxa" /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo 	for /f "tokens=*" %%%%b in ('reg query "HKLM\%smw%\%cv%\Appx\AppxAllUserStore" ^^^| findstr /R /C:"S-1-5-21-" /C:"S-1-12-1-"') do (>>"%sysdir%Re%dl%%df%er.cmd"
-echo 		reg add "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\EndOfLife\%%%%~nxb\%%%%~nxa" /f>>"%sysdir%Re%dl%%df%er.cmd"
-echo 		reg add "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\Deleted\EndOfLife\%%%%~nxb\%%%%~nxa" /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo 	reg add "HKLM\%appx%\Deprovisioned\%%%%~nxa" /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo 	reg add "HKLM\%appx%\EndOfLife\S-1-5-18\%%%%~nxa" /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo 	for /f "tokens=*" %%%%b in ('reg query "HKLM\%appx%" ^^^| findstr /R /C:"S-1-5-21-" /C:"S-1-12-1-"') do (>>"%sysdir%Re%dl%%df%er.cmd"
+echo 		reg add "HKLM\%appx%\EndOfLife\%%%%~nxb\%%%%~nxa" /f>>"%sysdir%Re%dl%%df%er.cmd"
+echo 		reg add "HKLM\%appx%\Deleted\EndOfLife\%%%%~nxb\%%%%~nxa" /f>>"%sysdir%Re%dl%%df%er.cmd"
 echo 	) >>"%sysdir%Re%dl%%df%er.cmd"
 echo ) >>"%sysdir%Re%dl%%df%er.cmd"
 echo exit /b>>"%sysdir%Re%dl%%df%er.cmd"
 :SkipReDisableUWP
-%schtasks% /Create /tn "ReDisabling %df%er\Re%dl%%df%erCmd" /tr "cmd.exe /c \"%sysdir%Re%dl%%df%er.cmd\"" /sc onstart /ru "NT SERVICE\TrustedInstaller" /rl HIGHEST /f >nul 2>&1
+%schtasks% /Create /tn "ReDisabling %df%er\Re%dl%%df%erCmd" /tr "cmd.exe /c \"%sysdir%Re%dl%%df%er.cmd\"" %tiT% >nul 2>&1
 exit /b
 
 :RegistryHKU
-%ra% "HKU\%~1\%smw%\%cv%\AppHost" /v "%el%WebContentEvaluation" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKU\%~1\%smw%\%cv%\AppHost" /v "PreventOverride" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKU\%~1\%ah%" /v "%el%WebContentEvaluation" %d0%>nul 2>&1
+%ra% "HKU\%~1\%ah%" /v "PreventOverride" %d0%>nul 2>&1
 %ra% "HKU\%~1\Software\Microsoft\Edge\%ss%%el%d" /ve /t %dw%  /d 0 /f>nul 2>&1
 %ra% "HKU\%~1\Software\Microsoft\Edge\%ss%Pua%el%d" /ve /t %dw%  /d 0 /f>nul 2>&1
-%ra% "HKU\%~1\%smw% Security Health\State" /v "AppAndBrowser_Edge%ss%Off" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKU\%~1\%smw% Security Health\State" /v "AppAndBrowser_StoreApps%ss%Off" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKU\%~1\%smw% Security Health\State" /v "AppAndBrowser_Pua%ss%Off" /t %dw% /d 1 /f>nul 2>&1
-%ifNdef% NotDisableSecHealth %ra% "HKU\%~1\%smw%\%cv%\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance" /v "%el%d" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKU\%~1\%shs%" /v "AppAndBrowser_Edge%ss%Off" %d1%>nul 2>&1
+%ra% "HKU\%~1\%shs%" /v "AppAndBrowser_StoreApps%ss%Off" %d1%>nul 2>&1
+%ra% "HKU\%~1\%shs%" /v "AppAndBrowser_Pua%ss%Off" %d1%>nul 2>&1
+%ifNdef% NotDisableSecHealth %ra% "HKU\%~1\%ntf%" /v "%el%d" %d0%>nul 2>&1
 exit /b
 
 :ASRdel
 set "ASRs="
 set "ASRd="
 set /a ASRn=0
-for /f "tokens=1" %%i in ('%rq% "HKLM\%smwd%\%wd% Exploit Guard\ASR\Rules" 2^>nul ^| %findstr% /B /C:"    "') do call :addrule "%%i"
+for /f "tokens=1" %%i in ('%rq% "HKLM\%wdeg%\ASR\Rules" 2^>nul ^| %findstr% /B /C:"    "') do call :addrule "%%i"
 if %ASRn% gtr 0 %msg% "Disabling attack surface reduction rules ASR..." "Отключение правил сокращения направлений атак ASR..."
 chcp 437 >nul 2>&1
-if %ASRn% gtr 0 %powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "%sp% -AttackSurfaceReductionRules_Ids %ASRs% -AttackSurfaceReductionRules_Actions %ASRd%">nul 2>&1
+if %ASRn% gtr 0 %psc% -c "%sp% -AttackSurfaceReductionRules_Ids %ASRs% -AttackSurfaceReductionRules_Actions %ASRd%">nul 2>&1
 chcp 65001 >nul 2>&1
 exit /b
 
 :addrule
-%rd% "HKLM\%smwd%\%wd% Exploit Guard\ASR\Rules" /v "%~1" /f>nul 2>&1
+%rd% "HKLM\%wdeg%\ASR\Rules" /v "%~1" /f>nul 2>&1
 %ifdef% ASRs (set "ASRs=%ASRs%,%~1"&set "ASRd=%ASRd%,Disabled"&set /a ASRn+=1)
 %ifNdef% ASRs (set "ASRs=%~1"&set "ASRd=Disabled"&set /a ASRn=1)
 exit /b
 
 :UnregDll
 %msg% "Unregistering security libraries..." "Отмена регистрации библиотек безопасности..."
-start "" %regsvr32% /u "%sys%:\Program Files\%wd%\shellext.dll" /s>nul 2>&1
-start "" %regsvr32% /u "%sys%:\Program Files\%wd%\AMMonitoringProvider.dll" /s>nul 2>&1
-start "" %regsvr32% /u "%sys%:\Program Files\%wd%\%df%CSP.dll" /s>nul 2>&1
-start "" %regsvr32% /u "%sys%:\Program Files\%wd%\MpOAV.dll" /s>nul 2>&1
-start "" %regsvr32% /u "%sys%:\Program Files\%wd%\MpProvider.dll" /s>nul 2>&1
-start "" %regsvr32% /u "%sys%:\Program Files\%wd%\MpUxAgent.dll" /s>nul 2>&1
-start "" %regsvr32% /u "%sys%:\Program Files\%wd%\MsMpCom.dll" /s>nul 2>&1
-start "" %regsvr32% /u "%sys%:\Program Files\%wd%\ProtectionManagement.dll" /s>nul 2>&1
-start "" %regsvr32% /u "%sys%:\Program Files\%wd% Advanced Threat Protection\Classification\cmicarabicwordbreaker.dll" /s>nul 2>&1
-start "" %regsvr32% /u "%sys%:\Program Files\%wd% Advanced Threat Protection\Classification\korwbrkr.dll" /s>nul 2>&1
-start "" %regsvr32% /u "%sys%:\Program Files\%wd% Advanced Threat Protection\Classification\mce.dll" /s>nul 2>&1
-start "" %regsvr32% /u "%sys%:\Program Files\%wd% Advanced Threat Protection\Classification\upe.dll" /s>nul 2>&1
+start "" %regsvr32% /u "%pfwd%\shellext.dll" /s>nul 2>&1
+start "" %regsvr32% /u "%pfwd%\AMMonitoringProvider.dll" /s>nul 2>&1
+start "" %regsvr32% /u "%pfwd%\%df%erCSP.dll" /s>nul 2>&1
+start "" %regsvr32% /u "%pfwd%\MpOAV.dll" /s>nul 2>&1
+start "" %regsvr32% /u "%pfwd%\MpProvider.dll" /s>nul 2>&1
+start "" %regsvr32% /u "%pfwd%\MpUxAgent.dll" /s>nul 2>&1
+start "" %regsvr32% /u "%pfwd%\MsMpCom.dll" /s>nul 2>&1
+start "" %regsvr32% /u "%pfwd%\ProtectionManagement.dll" /s>nul 2>&1
+start "" %regsvr32% /u "%pfwd% Advanced Threat Protection\Classification\cmicarabicwordbreaker.dll" /s>nul 2>&1
+start "" %regsvr32% /u "%pfwd% Advanced Threat Protection\Classification\korwbrkr.dll" /s>nul 2>&1
+start "" %regsvr32% /u "%pfwd% Advanced Threat Protection\Classification\mce.dll" /s>nul 2>&1
+start "" %regsvr32% /u "%pfwd% Advanced Threat Protection\Classification\upe.dll" /s>nul 2>&1
 start "" %regsvr32% /u "%sysdir%%ss%ps.dll" /s>nul 2>&1
 start "" %regsvr32% /u "%sysdir%ieapfltr.dll" /s>nul 2>&1
 start "" %regsvr32% /u "%sysdir%ThreatResponseEngine.dll" /s>nul 2>&1
 start "" %regsvr32% /u "%sysdir%webthreatdefsvc.dll" /s>nul 2>&1
-if exist "%ProgramData%\Microsoft\%wd%\Platform" for /d %%D in ("%ProgramData%\Microsoft\%wd%\Platform\*") do (
+if exist "%pdwd%" for /d %%D in ("%pdwd%\*") do (
 	start "" %regsvr32% /u "%%D\shellext.dll" /s>nul 2>&1
 	start "" %regsvr32% /u "%%D\AMMonitoringProvider.dll" /s>nul 2>&1
-	start "" %regsvr32% /u "%%D\%df%CSP.dll" /s>nul 2>&1
+	start "" %regsvr32% /u "%%D\%df%erCSP.dll" /s>nul 2>&1
 	start "" %regsvr32% /u "%%D\MpOAV.dll" /s>nul 2>&1
 	start "" %regsvr32% /u "%%D\MpProvider.dll" /s>nul 2>&1
 	start "" %regsvr32% /u "%%D\MpUxAgent.dll" /s>nul 2>&1
@@ -2677,16 +2935,30 @@ start "" %regsvr32% /u "%sysdir%SecurityHealthProxyStub.dll" /s>nul 2>&1
 if exist "%sysdir%SecurityHealth" for /d %%D in ("%sysdir%SecurityHealth\*") do (
   start "" %regsvr32% /u "%%D\SecurityHealthAgent.dll" /s>nul 2>&1
   start "" %regsvr32% /u "%%D\SecurityHealthProxyStub.dll" /s>nul 2>&1
+  start "" %regsvr32% /u "%%D\SecurityHealthSSO.dll" /s>nul 2>&1
 )
-%ifNdef% NotDisableWscsvc start "" %regsvr32% /u "%sysdir%SecurityCenterBrokerPS.dll" /s>nul 2>&1
+%ifNdef% NotDisableWscsvc (
+	start "" %regsvr32% /u "%sysdir%SecurityCenterBrokerPS.dll" /s>nul 2>&1
+	start "" %regsvr32% /u "%sysdir%wscapi.dll" /s>nul 2>&1
+	start "" %regsvr32% /u "%sysdir%wscisvif.dll" /s>nul 2>&1
+)
 :SkipHealthDll
-if exist %regsvr% start "" %regsvr% /u "%syswow%\%ss%ps.dll" /s>nul 2>&1
-if exist %regsvr% start "" %regsvr% /u "%syswow%\ieapfltr.dll" /s>nul 2>&1
+if exist %regsvr% (
+	start "" %regsvr% /u "%syswow%\%ss%ps.dll" /s>nul 2>&1
+	start "" %regsvr% /u "%syswow%\ieapfltr.dll" /s>nul 2>&1
+	%ifNdef% NotDisableSecHealth %ifNdef% NotDisableWscsvc start "" %regsvr% /u "%syswow%\SecurityCenterBrokerPS.dll" /s>nul 2>&1
+	start "" %regsvr% /u "%sys%:\Program Files (x86)\%wd%\MpOAV.dll" /s>nul 2>&1
+	start "" %regsvr% /u "%sys%:\Program Files (x86)\%wd%\shellext.dll" /s>nul 2>&1
+	if exist "%pdwd%" for /d %%D in ("%pdwd%\*") do (
+		start "" %regsvr% /u "%%D\x86\MpOAV.dll" /s>nul 2>&1
+		start "" %regsvr% /u "%%D\x86\shellext.dll" /s>nul 2>&1
+	)
+)
 exit /b
 
 :Registry
 %msg% "Applying registry settings..." "Применение настроек реестра..."
-%ra% "HKLM\%smw%\%cv%\AppHost" /v "%el%WebContentEvaluation" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%ah%" /v "%el%WebContentEvaluation" %d0%>nul 2>&1
 
 %rd% "HKLM\%smw%\%cv%\Shell Extensions\Approved" /v "{09A47860-11B0-4DA5-AFA5-26D86198A780}" /f>nul 2>&1
 %ra% "HKLM\%smw%\%cv%\Shell Extensions\Blocked" /v "{09A47860-11B0-4DA5-AFA5-26D86198A780}" /t %sz% /d "" /f>nul 2>&1
@@ -2699,69 +2971,70 @@ exit /b
 %ra% "HKLM\%scl%\exefile\shell\runasuser" /v "No%ss%" /t %sz% /d "" /f>nul 2>&1
 
 %ifNdef% NotDisableSecHealth (
-	%ra% "HKLM\%smwd% Security Center\Notifications" /v "%dl%EnhancedNotifications" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smwd% Security Center\Virus and threat protection" /v "FilesBlockedNotification%dl%d" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smwd% Security Center\Virus and threat protection" /v "NoActionNotification%dl%d" /t %dw% /d 1 /f>nul 2>&1
-	%ra% "HKLM\%smwd% Security Center\Virus and threat protection" /v "SummaryNotification%dl%d" /t %dw% /d 1 /f>nul 2>&1
+	%ra% "HKLM\%smwd% Security Center\Notifications" /v "%dl%EnhancedNotifications" %d1%>nul 2>&1
+	%ra% "HKLM\%smwd% Security Center\Virus and threat protection" /v "FilesBlockedNotification%dl%d" %d1%>nul 2>&1
+	%ra% "HKLM\%smwd% Security Center\Virus and threat protection" /v "NoActionNotification%dl%d" %d1%>nul 2>&1
+	%ra% "HKLM\%smwd% Security Center\Virus and threat protection" /v "SummaryNotification%dl%d" %d1%>nul 2>&1
 )
 call :CheckAV||%ifNdef% SAFEBOOT_OPTION goto :SkipRegAV
-%ra% "HKLM\%smwd%" /v "%dl%AntiSpyware" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%" /v "%dl%AntiVirus" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%smwd%" /v "%dl%AntiSpyware" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%" /v "%dl%AntiVirus" %d1%>nul 2>&1
 :SkipRegAV
-%ra% "HKLM\%smwd%" /v "HybridMode%el%d" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%smwd%" /v "HybridMode%el%d" %d0%>nul 2>&1
 %rd% "HKLM\%smwd%" /v "IsServiceRunning" /f>nul 2>&1
-%ra% "HKLM\%smwd%" /v "PUAProtection" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%smwd%" /v "PUAProtection" %d0%>nul 2>&1
 %ra% "HKLM\%smwd%" /v "ProductStatus" /t %dw% /d 2 /f>nul 2>&1
-%ra% "HKLM\%smwd%" /v "ProductType" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%smwd%" /v "ProductType" %d0%>nul 2>&1
 %rq% "HKLM\%smwd%\CoreService">nul 2>&1||goto :SkipCoreService
-%ra% "HKLM\%smwd%\CoreService" /v "%dl%CoreService1DSTelemetry" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\CoreService" /v "%dl%CoreServiceECSIntegration" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\CoreService" /v "Md%dl%ResController" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\CoreService" /v "Md%el%CoreSvcRemediation" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%smwd%\CoreService" /v "%dl%CoreService1DSTelemetry" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\CoreService" /v "%dl%CoreServiceECSIntegration" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\CoreService" /v "Md%dl%ResController" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\CoreService" /v "Md%el%CoreSvcRemediation" %d0%>nul 2>&1
 :SkipCoreService
-%rq% "HKLM\%smwd%\Device Control">nul 2>&1&&%ra% "HKLM\%smwd%\Device Control" /v "WddState" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features" /v "%el%CACS" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features" /v "%el%WdAiNiDrv" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features" /v "Protection" /t %dw% /d 0 /f>nul 2>&1
+%rq% "HKLM\%smwd%\Device Control">nul 2>&1&&%ra% "HKLM\%smwd%\Device Control" /v "WddState" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\Features" /v "%el%CACS" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\Features" /v "%el%WdAiNiDrv" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\Features" /v "Protection" %d0%>nul 2>&1
 %ra% "HKLM\%smwd%\Features" /v "TamperProtection" /t %dw% /d 4 /f>nul 2>&1
 %ra% "HKLM\%smwd%\Features" /v "TamperProtectionSource" /t %dw% /d 2 /f>nul 2>&1
+%ra% "HKLM\%scs%\Win%df%" /v "TamperProtection" /t %dw% /d 4 /f>nul 2>&1
 %ra% "HKLM\%smwd%\Features" /v "MpPlatformKillbitsFromEngine" /t REG_BINARY /d "0000000000000000" /f>nul 2>&1
 %ra% "HKLM\%smwd%\Features" /v "MpCapability" /t REG_BINARY /d "0000000000000000" /f>nul 2>&1
-%rq% "HKLM\%smwd%\Features\EcsConfigs">nul 2>&1||goto :SkipEcsConfigs
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "%el%AdsSymlinkMitigation_MpRamp" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "%el%BmProcessInfoMetastoreMaintenance_MpRamp" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "%el%CIWorkaroundOnCFA%el%d_MpRamp" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "Md%dl%ResController" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "Mp%dl%PropBagNotification" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "Mp%dl%ResourceMonitoring" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "Mp%el%NoMetaStoreProcessInfoContainer" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "Mp%el%PurgeHipsCache" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_AdvertiseLogonMinutesFeature" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_%el%CommonMetricsEvents" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_%el%ImpersonationOnNetworkResourceScan" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_%el%PersistedScanV2" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_Kernel_%el%FolderGuardOnPostCreate" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_Kernel_SystemIoRequestWorkOnBehalfOf" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_Md%dl%1ds" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_Md%el%CoreService" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_Rtp%el%%df%erConfigMonitoring" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpForceDllHostScanExeOnOpen" /t %dw% /d 0 /f>nul 2>&1
+%rq% "HKLM\%ecs%">nul 2>&1||goto :SkipEcsConfigs
+%ra% "HKLM\%ecs%" /v "%el%AdsSymlinkMitigation_MpRamp" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "%el%BmProcessInfoMetastoreMaintenance_MpRamp" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "%el%CIWorkaroundOnCFA%el%d_MpRamp" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "Md%dl%ResController" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "Mp%dl%PropBagNotification" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "Mp%dl%ResourceMonitoring" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "Mp%el%NoMetaStoreProcessInfoContainer" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "Mp%el%PurgeHipsCache" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_AdvertiseLogonMinutesFeature" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_%el%CommonMetricsEvents" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_%el%ImpersonationOnNetworkResourceScan" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_%el%PersistedScanV2" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_Kernel_%el%FolderGuardOnPostCreate" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_Kernel_SystemIoRequestWorkOnBehalfOf" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_Md%dl%1ds" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_Md%el%CoreService" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_Rtp%el%%df%erConfigMonitoring" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpForceDllHostScanExeOnOpen" %d0%>nul 2>&1
 :SkipEcsConfigs
-%ra% "HKLM\%smwd%\Real-Time Protection" /v "%dl%AsyncScanOnOpen" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Real-Time Protection" /v "%dl%RealtimeMonitoring" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Real-Time Protection" /v "Dpa%dl%d" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%AsyncScanOnOpen" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%RealtimeMonitoring" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "Dpa%dl%d" %d1%>nul 2>&1
 %ra% "HKLM\%smwd%\Scan" /v "AvgCPULoadFactor" /t %dw% /d 5 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Scan" /v "%dl%ArchiveScanning" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Scan" /v "%dl%EmailScanning" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Scan" /v "%dl%RemovableDriveScanning" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Scan" /v "%dl%ScanningMappedNetworkDrivesForFullScan" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Scan" /v "%dl%ScanningNetworkFiles" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Scan" /v "LowCpuPriority" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Signature Updates" /v "%dl%DefaultSigs" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Spynet" /v "MAPSconcurrency" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Spynet" /v "SpyNetReporting" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "%dl%ArchiveScanning" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "%dl%EmailScanning" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "%dl%RemovableDriveScanning" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "%dl%ScanningMappedNetworkDrivesForFullScan" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "%dl%ScanningNetworkFiles" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "LowCpuPriority" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Signature Updates" /v "%dl%DefaultSigs" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Spynet" /v "MAPSconcurrency" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\Spynet" /v "SpyNetReporting" %d0%>nul 2>&1
 %ra% "HKLM\%smwd%\Spynet" /v "SpyNetReportingLocation" /t %sz% /d "https://0.0.0.0" /f>nul 2>&1
-%ra% "HKLM\%smwd%\Spynet" /v "SubmitSamplesConsent" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%smwd%\Spynet" /v "SubmitSamplesConsent" %d0%>nul 2>&1
 %rd% "HKLM\%smwd%\Threats\ThreatIDDefaultAction" /f>nul 2>&1
 %ra% "HKLM\%smwd%\Threats\ThreatSeverityDefaultAction" /v "0" /t %dw% /d 9 /f>nul 2>&1
 %ra% "HKLM\%smwd%\Threats\ThreatSeverityDefaultAction" /v "1" /t %dw% /d 9 /f>nul 2>&1
@@ -2770,11 +3043,11 @@ call :CheckAV||%ifNdef% SAFEBOOT_OPTION goto :SkipRegAV
 %ra% "HKLM\%smwd%\Threats\ThreatSeverityDefaultAction" /v "4" /t %dw% /d 9 /f>nul 2>&1
 %ra% "HKLM\%smwd%\Threats\ThreatSeverityDefaultAction" /v "5" /t %dw% /d 9 /f>nul 2>&1
 %rd% "HKLM\%smwd%\Threats\ThreatTypeDefaultAction" /f>nul 2>&1
-%ra% "HKLM\SOFTWARE\Microsoft\RemovalTools\MpGears" /v "HeartbeatTrackingIndex" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\%wd% Exploit Guard\ASR" /v "%el%ASRConsumers" /t %dw% /d 0 /f>nul 2>&1
-%rd% "HKLM\%smwd%\%wd% Exploit Guard\ASR\Rules" /f>nul 2>&1
-%ra% "HKLM\%smwd%\%wd% Exploit Guard\Controlled Folder Access" /v "%el%ControlledFolderAccess" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\%wd% Exploit Guard\Network Protection" /v "%el%NetworkProtection" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\SOFTWARE\Microsoft\RemovalTools\MpGears" /v "HeartbeatTrackingIndex" %d0%>nul 2>&1
+%ra% "HKLM\%wdeg%\ASR" /v "%el%ASRConsumers" %d0%>nul 2>&1
+%rd% "HKLM\%wdeg%\ASR\Rules" /f>nul 2>&1
+%ra% "HKLM\%wdeg%\Controlled Folder Access" /v "%el%ControlledFolderAccess" %d0%>nul 2>&1
+%ra% "HKLM\%wdeg%\Network Protection" /v "%el%NetworkProtection" %d0%>nul 2>&1
 
 %ifNdef% NotDisableSecHealth (%rq% "HKLM\%smw%\%cv%\Run" /v "SecurityHealth">nul 2>&1)&&(
 	%rd% "HKLM\%smw%\%cv%\Run" /v "SecurityHealth" /f>nul 2>&1
@@ -2782,41 +3055,41 @@ call :CheckAV||%ifNdef% SAFEBOOT_OPTION goto :SkipRegAV
 	%ra% "HKLM\%smw%\%cv%\Explorer\StartupApproved\Run" /v "SecurityHealth" /t REG_BINARY /d "FFFFFFFFFFFFFFFFFFFFFFFF" /f>nul 2>&1
 )
 
-%ifNdef% NotDisableSecHealth (%ra% "HKLM\%smw%\%cv%\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance" /v "%el%d" /t %dw% /d 0 /f>nul 2>&1)
+%ifNdef% NotDisableSecHealth (%ra% "HKLM\%ntf%" /v "%el%d" %d0%>nul 2>&1)
 
-%ra% "HKLM\%scc%\CI\Policy" /v "VerifiedAndReputablePolicyState" /t %dw% /d 0 /f>nul 2>&1
-%ifdef% DisableCIPolicies %ra% "HKLM\%scc%\CI\Config" /v "VulnerableDriverBlocklist%el%" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%scc%\CI\Policy" /v "VerifiedAndReputablePolicyState" %d0%>nul 2>&1
+%ifdef% DisableCIPolicies %ra% "HKLM\%scc%\CI\Config" /v "VulnerableDriverBlocklist%el%" %d0%>nul 2>&1
 %rd% "HKLM\%scc%\CI\State" /f>nul 2>&1
-%ra% "HKLM\%smwd%" /v "SmartLockerMode" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%" /v "VerifiedAndReputableTrustMode%el%d" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%smwd%" /v "SmartLockerMode" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%" /v "VerifiedAndReputableTrustMode%el%d" %d0%>nul 2>&1
 
-%ifNdef% NotDisableSecHealth (%ra% "HKLM\%smwd% Security Center\Device security" /v "UILockdown" /t %dw% /d 1 /f>nul 2>&1)
-%rd% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "Was%el%dBy" /f>nul 2>&1
-%rd% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "Was%el%dBySysprep" /f>nul 2>&1
-%ra% "HKLM\%sccd%" /v "%el%VirtualizationBasedSecurity" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%sccd%" /v "RequirePlatformSecurityFeatures" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%sccd%" /v "RequireMicrosoftSignedBootChain" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%sccd%" /v "Locked" /t %dw% /d 0 /f>nul 2>&1
+%ifNdef% NotDisableSecHealth (%ra% "HKLM\%smwd% Security Center\Device security" /v "UILockdown" %d1%>nul 2>&1)
+%rd% "HKLM\%hvci%" /v "Was%el%dBy" /f>nul 2>&1
+%rd% "HKLM\%hvci%" /v "Was%el%dBySysprep" /f>nul 2>&1
+%ra% "HKLM\%sccd%" /v "%el%VirtualizationBasedSecurity" %d0%>nul 2>&1
+%ra% "HKLM\%sccd%" /v "RequirePlatformSecurityFeatures" %d0%>nul 2>&1
+%ra% "HKLM\%sccd%" /v "RequireMicrosoftSignedBootChain" %d0%>nul 2>&1
+%ra% "HKLM\%sccd%" /v "Locked" %d0%>nul 2>&1
 %rd% "HKLM\%sccd%\Capabilities" /f>nul 2>&1
-%ra% "HKLM\%sccd%\Scenarios\CredentialGuard" /v "%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "HVCIMATRequired" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "Locked" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%sccd%\Scenarios\KernelShadowStacks" /v "%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%sccd%\Scenarios\KernelShadowStacks" /v "AuditMode%el%d" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%sccd%\Scenarios\CredentialGuard" /v "%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%hvci%" /v "%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%hvci%" /v "HVCIMATRequired" %d0%>nul 2>&1
+%ra% "HKLM\%hvci%" /v "Locked" %d0%>nul 2>&1
+%ra% "HKLM\%sccd%\Scenarios\KernelShadowStacks" /v "%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%sccd%\Scenarios\KernelShadowStacks" /v "AuditMode%el%d" %d0%>nul 2>&1
 %ra% "HKLM\%sccd%\Scenarios\KernelShadowStacks" /v "Was%el%dBy" /t %dw% /d 4 /f>nul 2>&1
-%ra% "HKLM\%sccd%\Scenarios\SystemGuard" /v "%el%d" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%sccd%\Scenarios\SystemGuard" /v "%el%d" %d0%>nul 2>&1
 %rd% "HKLM\%sccd%\Scenarios\HypervisorEnforcedPagingTranslation" /f>nul 2>&1
 
-%ra% "HKLM\%scc%\Lsa" /v "LsaCfgFlags" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%scc%\Lsa" /v "RunAsPPL" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%scc%\Lsa" /v "RunAsPPLBoot" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%scc%\Lsa" /v "LsaCfgFlags" %d0%>nul 2>&1
+%ra% "HKLM\%scc%\Lsa" /v "RunAsPPL" %d0%>nul 2>&1
+%ra% "HKLM\%scc%\Lsa" /v "RunAsPPLBoot" %d0%>nul 2>&1
 %rd% "HKLM\%smwci%\LSASS.exe" /v "AuditLevel" /f>nul 2>&1
 
-%ra% "HKLM\%smw%\%cv%\%evt%%wd%/Operational" /v "%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\%evt%%wd%/WHC" /v "%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%scc%\WMI\Autologger\%df%erApiLogger" /v "Start" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%scc%\WMI\Autologger\%df%erAuditLogger" /v "Start" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%evc%%wd%/Operational" /v "%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%evc%%wd%/WHC" /v "%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%scc%\WMI\Autologger\%df%erApiLogger" /v "Start" %d0%>nul 2>&1
+%ra% "HKLM\%scc%\WMI\Autologger\%df%erAuditLogger" /v "Start" %d0%>nul 2>&1
 
 %rd% "HKLM\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System" /v "WebThreatDefSvc_Allow_In" /f>nul 2>&1
 %rd% "HKLM\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System" /v "WebThreatDefSvc_Allow_Out" /f>nul 2>&1
@@ -2836,28 +3109,74 @@ call :CheckAV||%ifNdef% SAFEBOOT_OPTION goto :SkipRegAV
 %ra% "HKLM\%smw%\%cv%\Explorer" /v "%ss%%el%d" /t %sz% /d "Off" /f>nul 2>&1
 %ra% "HKLM\%smw%\%cv%\Explorer" /v "Aic%el%d" /t %sz% /d "Anywhere" /f>nul 2>&1
 
-%ra% "HKLM\%smw%\%cv%\WTDS\Components" /v "Service%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\WTDS\Components" /v "NotifyUnsafeApp" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\WTDS\Components" /v "NotifyPasswordReuse" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\WTDS\Components" /v "NotifyMalicious" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\WTDS\Components" /v "CaptureThreatWindow" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\WTDS\FeatureFlags" /v "BlockUxDisabled" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\WTDS\FeatureFlags" /v "TelemetryCalls%el%d" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%wtds%\Components" /v "Service%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%wtds%\Components" /v "NotifyUnsafeApp" %d0%>nul 2>&1
+%ra% "HKLM\%wtds%\Components" /v "NotifyPasswordReuse" %d0%>nul 2>&1
+%ra% "HKLM\%wtds%\Components" /v "NotifyMalicious" %d0%>nul 2>&1
+%ra% "HKLM\%wtds%\Components" /v "CaptureThreatWindow" %d0%>nul 2>&1
+%ra% "HKLM\%wtds%\FeatureFlags" /v "BlockUxDisabled" %d1%>nul 2>&1
+%ra% "HKLM\%wtds%\FeatureFlags" /v "TelemetryCalls%el%d" %d0%>nul 2>&1
 
 %ra% "HKLM\%smw%Mitigation" /v "UserPreference" /t %dw% /d 2 /f>nul 2>&1
 %ra% "HKLM\%scc%\Session Manager\kernel" /v "MitigationAuditOptions" /t REG_BINARY /d "000000000000202200000000000000200000000000000000" /f>nul 2>&1
 %ra% "HKLM\%scc%\Session Manager\kernel" /v "MitigationOptions" /t REG_BINARY /d "002222202220222220000000002000200000000000000000" /f>nul 2>&1
-%ra% "HKLM\%scc%\Session Manager\kernel" /v "KernelSEHOP%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%scc%\Session Manager\kernel" /v "%dl%ExceptionChainValidation" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%scc%\Session Manager\kernel" /v "KernelSEHOP%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%scc%\Session Manager\kernel" /v "%dl%ExceptionChainValidation" %d1%>nul 2>&1
 %ra% "HKLM\%scc%\SCMConfig" /v "%el%SvchostMitigationPolicy" /t REG_BINARY /d "0000000000000000" /f>nul 2>&1
 
-%ra% "HKLM\%smw%\Windows Error Reporting" /v "%dl%d" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%smw%\Windows Error Reporting" /v "%dl%d" %d1%>nul 2>&1
 
-%ra% "HKLM\%scs%\ConDrv" /v Start /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%scs%\ConDrv" /v Start %d1%>nul 2>&1
 
 %rd% "HKLM\SOFTWARE\Microsoft\AMSI\Providers\{2781761E-28E0-4109-99FE-B9D127C57AFE}" /f>nul 2>&1
 %rd% "HKLM\SOFTWARE\Microsoft\AMSI\Providers2\{2781761E-28E0-4109-99FE-B9D127C57AFE}" /f>nul 2>&1
 %rd% "HKLM\SOFTWARE\Microsoft\AMSI\UacProviders\{2781761E-28E2-4109-99FE-B9D127C57AFE}" /f>nul 2>&1
+chcp 437 >nul 2>&1
+%psc% -c "foreach($p in @('%scl%\CLSID\{2781761E-28E0-4109-99FE-B9D127C57AFE}\InprocServer32','SOFTWARE\WOW6432Node\Classes\CLSID\{2781761E-28E0-4109-99FE-B9D127C57AFE}\InprocServer32')){$k=[Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($p,$true);if($k){$v=$k.GetValue('',$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames);if($v){$t=$k.GetValueKind('');$k.SetValue('DisabledPath',$v,$t);$k.DeleteValue('',$false)};$k.Close()}}">nul 2>&1
+chcp 65001 >nul 2>&1
+
+%ra% "HKLM\%scc%\WMI\Autologger\SenseAuditLogger" /v "Start" %d0%>nul 2>&1
+%rq% "HKLM\%ecs%">nul 2>&1&&%ra% "HKLM\%ecs%" /v "MpFC_%el%AiPlatform" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\Features" /v "TDTFeature%el%d" /t %dw% /d 2 /f>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "AiAgentProtection" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "AiAgentNetworkInspection" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%AntiSpywareRealtimeProtection" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%BehaviorMonitoring" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%IOAVProtection" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%OnAccessProtection" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%ScriptScanning" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%IntrusionPreventionSystem" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%RawWriteNotification" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%ScanOnRealtime%el%" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "Oobe%el%RtpAndSigUpdate" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\MpEngine" /v "MpCloudBlockLevel" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\MpEngine" /v "MpBafsExtendedTimeout" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\MpEngine" /v "%el%FileHashComputation" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\Spynet" /v "%dl%BlockAtFirstSeen" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "%dl%CatchupFullScan" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "%dl%CatchupQuickScan" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "%dl%Heuristics" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "%dl%PackedExeScanning" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "%dl%ReparsePointScanning" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "%dl%RestorePoint" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Scan" /v "CheckForSignaturesBeforeRunningScan" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\Signature Updates" /v "%dl%ScanOnUpdate" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Signature Updates" /v "%dl%ScheduledSignatureUpdateOnBattery" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Signature Updates" /v "%dl%UpdateOnStartupWithoutEngine" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Quarantine" /v "PurgeItemsAfterDelay" /t %dw% /d 30 /f>nul 2>&1
+%ra% "HKLM\%smwd%\Exclusions" /v "%dl%AutoExclusions" %d1%>nul 2>&1
+%rd% "HKLM\%wdeg%\Controlled Folder Access\ProtectedFolders" /f>nul 2>&1
+%rd% "HKLM\%wdeg%\Controlled Folder Access\AllowedApplications" /f>nul 2>&1
+%ra% "HKLM\%smwd%\UX Configuration" /v "%dl%PrivacyMode" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\UX Configuration" /v "AllowNonAdminFunctionality" %d0%>nul 2>&1
+%ra% "HKLM\SOFTWARE\WOW6432Node\Microsoft\%wd%" /v "%dl%AntiSpyware" %d1%>nul 2>&1
+%ifdef% DisableAdminProtection %ra% "HKLM\%smw%\%cv%\Policies\System" /v "TypeOfAdminApprovalMode" %d1%>nul 2>&1
+%bcdedit% /deletevalue {current} vsmlaunchtype>nul 2>&1
+%rq% "HKLM\%smw%\%cv%\Explorer\VolumeCaches\%wd%">nul 2>&1 && (
+	for /f "tokens=2 delims={}" %%a in ('%rq% "HKLM\%smw%\%cv%\Explorer\VolumeCaches\%wd%" /ve 2^>nul ^| %find% "{"') do %ra% "HKLM\%smw%\%cv%\Explorer\VolumeCaches\%wd%" /v "DisabledCLSID" /t %sz% /d "{%%a}" /f>nul 2>&1
+	%rd% "HKLM\%smw%\%cv%\Explorer\VolumeCaches\%wd%" /ve /f>nul 2>&1
+	%ra% "HKLM\%smw%\%cv%\Explorer\VolumeCaches\%wd%" /v "Autorun" %d0%>nul 2>&1
+)
 
 call :EventsWork 0
 call :CleanCaches
@@ -2872,64 +3191,66 @@ if "%~1"=="0" %msg% "Disabling security event logs..." "Отключение ж�
 if "%~1"=="1" %msg% "Enabling security event logs..." "Включение журналов событий безопасности..."
 set "aplEvt=%DisableAppLocker%"
 if "%~1"=="1" set "aplEvt=1"
-%ifdef% aplEvt %rq% "HKLM\%smw%\%cv%\%evt%AppID/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%AppID/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%ifdef% aplEvt %rq% "HKLM\%smw%\%cv%\%evt%AppLocker/EXE and DLL">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%AppLocker/EXE and DLL" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%ifdef% aplEvt %rq% "HKLM\%smw%\%cv%\%evt%AppLocker/MSI and Script">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%AppLocker/MSI and Script" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%ifdef% aplEvt %rq% "HKLM\%smw%\%cv%\%evt%AppLocker/Packaged app-Deployment">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%AppLocker/Packaged app-Deployment" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%ifdef% aplEvt %rq% "HKLM\%smw%\%cv%\%evt%AppLocker/Packaged app-Execution">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%AppLocker/Packaged app-Execution" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%ifdef% aplEvt %rq% "HKLM\%evc%AppID/Operational">nul 2>&1&&%ra% "HKLM\%evc%AppID/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%ifdef% aplEvt %rq% "HKLM\%evc%AppLocker/EXE and DLL">nul 2>&1&&%ra% "HKLM\%evc%AppLocker/EXE and DLL" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%ifdef% aplEvt %rq% "HKLM\%evc%AppLocker/MSI and Script">nul 2>&1&&%ra% "HKLM\%evc%AppLocker/MSI and Script" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%ifdef% aplEvt %rq% "HKLM\%evc%AppLocker/Packaged app-Deployment">nul 2>&1&&%ra% "HKLM\%evc%AppLocker/Packaged app-Deployment" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%ifdef% aplEvt %rq% "HKLM\%evc%AppLocker/Packaged app-Execution">nul 2>&1&&%ra% "HKLM\%evc%AppLocker/Packaged app-Execution" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
 set "aplEvt="
-%rq% "HKLM\%smw%\%cv%\%evt%CodeIntegrity/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%CodeIntegrity/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%DeviceGuard/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%DeviceGuard/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%Security-Adminless/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%Security-Adminless/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%Security-Audit-Configuration-Client/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%Security-Audit-Configuration-Client/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%Security-EnterpriseData-FileRevocationManager/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%Security-EnterpriseData-FileRevocationManager/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%Security-Isolation-BrokeringFileSystem/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%Security-Isolation-BrokeringFileSystem/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%Security-LessPrivilegedAppContainer/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%Security-LessPrivilegedAppContainer/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%Security-Mitigations/KernelMode">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%Security-Mitigations/KernelMode" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%Security-Mitigations/UserMode">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%Security-Mitigations/UserMode" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%Security-Netlogon/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%Security-Netlogon/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%Security-SPP-UX-GenuineCenter-Logging/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%Security-SPP-UX-GenuineCenter-Logging/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%Security-SPP-UX-Notifications/ActionCenter">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%Security-SPP-UX-Notifications/ActionCenter" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%Security-UserConsentVerifier/Audit">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%Security-UserConsentVerifier/Audit" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%SecurityMitigationsBroker/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%SecurityMitigationsBroker/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%SENSE/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%SENSE/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%SenseIR/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%SenseIR/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%WDAG-PolicyEvaluator-CSP/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%WDAG-PolicyEvaluator-CSP/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%WDAG-PolicyEvaluator-GP/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%WDAG-PolicyEvaluator-GP/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%%wd%/Operational">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%%wd%/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%%wd%/WHC">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%%wd%/WHC" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
-%rq% "HKLM\%smw%\%cv%\%evt%Windows Firewall With Advanced Security/ConnectionSecurity">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\%evt%Windows Firewall With Advanced Security/ConnectionSecurity" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%CodeIntegrity/Operational">nul 2>&1&&%ra% "HKLM\%evc%CodeIntegrity/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%DeviceGuard/Operational">nul 2>&1&&%ra% "HKLM\%evc%DeviceGuard/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%Security-Adminless/Operational">nul 2>&1&&%ra% "HKLM\%evc%Security-Adminless/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%Security-Audit-Configuration-Client/Operational">nul 2>&1&&%ra% "HKLM\%evc%Security-Audit-Configuration-Client/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%Security-EnterpriseData-FileRevocationManager/Operational">nul 2>&1&&%ra% "HKLM\%evc%Security-EnterpriseData-FileRevocationManager/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%Security-Isolation-BrokeringFileSystem/Operational">nul 2>&1&&%ra% "HKLM\%evc%Security-Isolation-BrokeringFileSystem/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%Security-LessPrivilegedAppContainer/Operational">nul 2>&1&&%ra% "HKLM\%evc%Security-LessPrivilegedAppContainer/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%Security-Mitigations/KernelMode">nul 2>&1&&%ra% "HKLM\%evc%Security-Mitigations/KernelMode" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%Security-Mitigations/UserMode">nul 2>&1&&%ra% "HKLM\%evc%Security-Mitigations/UserMode" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%Security-Netlogon/Operational">nul 2>&1&&%ra% "HKLM\%evc%Security-Netlogon/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%Security-SPP-UX-GenuineCenter-Logging/Operational">nul 2>&1&&%ra% "HKLM\%evc%Security-SPP-UX-GenuineCenter-Logging/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%Security-SPP-UX-Notifications/ActionCenter">nul 2>&1&&%ra% "HKLM\%evc%Security-SPP-UX-Notifications/ActionCenter" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%Security-UserConsentVerifier/Audit">nul 2>&1&&%ra% "HKLM\%evc%Security-UserConsentVerifier/Audit" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%SecurityMitigationsBroker/Operational">nul 2>&1&&%ra% "HKLM\%evc%SecurityMitigationsBroker/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%SENSE/Operational">nul 2>&1&&%ra% "HKLM\%evc%SENSE/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%SenseIR/Operational">nul 2>&1&&%ra% "HKLM\%evc%SenseIR/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%WDAG-PolicyEvaluator-CSP/Operational">nul 2>&1&&%ra% "HKLM\%evc%WDAG-PolicyEvaluator-CSP/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%WDAG-PolicyEvaluator-GP/Operational">nul 2>&1&&%ra% "HKLM\%evc%WDAG-PolicyEvaluator-GP/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%%wd%/Operational">nul 2>&1&&%ra% "HKLM\%evc%%wd%/Operational" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%%wd%/WHC">nul 2>&1&&%ra% "HKLM\%evc%%wd%/WHC" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%evc%Windows Firewall With Advanced Security/ConnectionSecurity">nul 2>&1&&%ra% "HKLM\%evc%Windows Firewall With Advanced Security/ConnectionSecurity" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
+%rq% "HKLM\%smw%\%cv%\WINEVT\Channels\NIS-Driver-WFP/Diagnostic">nul 2>&1&&%ra% "HKLM\%smw%\%cv%\WINEVT\Channels\NIS-Driver-WFP/Diagnostic" /v "%el%d" /t %dw% /d %~1 /f>nul 2>&1
 exit /b
 
 :EventsCount
 set /a eventscount=0
 set /a eventenabled=0
-%ifdef% DisableAppLocker %rq% "HKLM\%smw%\%cv%\%evt%AppID/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%AppID/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%ifdef% DisableAppLocker %rq% "HKLM\%smw%\%cv%\%evt%AppLocker/EXE and DLL" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%AppLocker/EXE and DLL" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%ifdef% DisableAppLocker %rq% "HKLM\%smw%\%cv%\%evt%AppLocker/MSI and Script" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%AppLocker/MSI and Script" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%ifdef% DisableAppLocker %rq% "HKLM\%smw%\%cv%\%evt%AppLocker/Packaged app-Deployment" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%AppLocker/Packaged app-Deployment" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%ifdef% DisableAppLocker %rq% "HKLM\%smw%\%cv%\%evt%AppLocker/Packaged app-Execution" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%AppLocker/Packaged app-Execution" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%CodeIntegrity/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%CodeIntegrity/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%DeviceGuard/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%DeviceGuard/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%Security-Adminless/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%Security-Adminless/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%Security-Audit-Configuration-Client/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%Security-Audit-Configuration-Client/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%Security-EnterpriseData-FileRevocationManager/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%Security-EnterpriseData-FileRevocationManager/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%Security-Isolation-BrokeringFileSystem/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%Security-Isolation-BrokeringFileSystem/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%Security-LessPrivilegedAppContainer/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%Security-LessPrivilegedAppContainer/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%Security-Mitigations/KernelMode" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%Security-Mitigations/KernelMode" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%Security-Mitigations/UserMode" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%Security-Mitigations/UserMode" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%Security-Netlogon/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%Security-Netlogon/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%Security-SPP-UX-GenuineCenter-Logging/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%Security-SPP-UX-GenuineCenter-Logging/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%Security-SPP-UX-Notifications/ActionCenter" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%Security-SPP-UX-Notifications/ActionCenter" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%Security-UserConsentVerifier/Audit" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%Security-UserConsentVerifier/Audit" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%SecurityMitigationsBroker/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%SecurityMitigationsBroker/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%SENSE/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%SENSE/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%SenseIR/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%SenseIR/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%WDAG-PolicyEvaluator-CSP/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%WDAG-PolicyEvaluator-CSP/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%WDAG-PolicyEvaluator-GP/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%WDAG-PolicyEvaluator-GP/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%%wd%/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%%wd%/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%%wd%/WHC" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%%wd%/WHC" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
-%rq% "HKLM\%smw%\%cv%\%evt%Windows Firewall With Advanced Security/ConnectionSecurity" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\%evt%Windows Firewall With Advanced Security/ConnectionSecurity" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%ifdef% DisableAppLocker %rq% "HKLM\%evc%AppID/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%AppID/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%ifdef% DisableAppLocker %rq% "HKLM\%evc%AppLocker/EXE and DLL" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%AppLocker/EXE and DLL" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%ifdef% DisableAppLocker %rq% "HKLM\%evc%AppLocker/MSI and Script" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%AppLocker/MSI and Script" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%ifdef% DisableAppLocker %rq% "HKLM\%evc%AppLocker/Packaged app-Deployment" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%AppLocker/Packaged app-Deployment" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%ifdef% DisableAppLocker %rq% "HKLM\%evc%AppLocker/Packaged app-Execution" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%AppLocker/Packaged app-Execution" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%CodeIntegrity/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%CodeIntegrity/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%DeviceGuard/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%DeviceGuard/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%Security-Adminless/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%Security-Adminless/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%Security-Audit-Configuration-Client/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%Security-Audit-Configuration-Client/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%Security-EnterpriseData-FileRevocationManager/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%Security-EnterpriseData-FileRevocationManager/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%Security-Isolation-BrokeringFileSystem/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%Security-Isolation-BrokeringFileSystem/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%Security-LessPrivilegedAppContainer/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%Security-LessPrivilegedAppContainer/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%Security-Mitigations/KernelMode" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%Security-Mitigations/KernelMode" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%Security-Mitigations/UserMode" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%Security-Mitigations/UserMode" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%Security-Netlogon/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%Security-Netlogon/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%Security-SPP-UX-GenuineCenter-Logging/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%Security-SPP-UX-GenuineCenter-Logging/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%Security-SPP-UX-Notifications/ActionCenter" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%Security-SPP-UX-Notifications/ActionCenter" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%Security-UserConsentVerifier/Audit" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%Security-UserConsentVerifier/Audit" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%SecurityMitigationsBroker/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%SecurityMitigationsBroker/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%SENSE/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%SENSE/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%SenseIR/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%SenseIR/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%WDAG-PolicyEvaluator-CSP/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%WDAG-PolicyEvaluator-CSP/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%WDAG-PolicyEvaluator-GP/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%WDAG-PolicyEvaluator-GP/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%%wd%/Operational" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%%wd%/Operational" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%%wd%/WHC" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%%wd%/WHC" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%evc%Windows Firewall With Advanced Security/ConnectionSecurity" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%evc%Windows Firewall With Advanced Security/ConnectionSecurity" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
+%rq% "HKLM\%smw%\%cv%\WINEVT\Channels\NIS-Driver-WFP/Diagnostic" /v "Type">nul 2>&1&&(set /a eventscount+=1&(%rq% "HKLM\%smw%\%cv%\WINEVT\Channels\NIS-Driver-WFP/Diagnostic" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set /a eventenabled+=1)
 exit /b
 
 :Services
@@ -2944,51 +3265,58 @@ exit /b
 
 :Block
 %msg% "Blocking process launch via fake debugger..." "Блокировка запуска процессов через поддельный отладчик..."
-%ra% "HKLM\%smwci%\ConfigSecurityPolicy.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\DlpUserAgent.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\%df%erbootstrapper.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\mpam-d.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\mpam-fe.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\mpam-fe_bd.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\mpas-d.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\mpas-fe.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\mpas-fe_bd.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\mpav-d.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\mpav-fe.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\mpav-fe_bd.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\UpdatePlatform.amd64fre.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\MpCmdRun.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\MpCopyAccelerator.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\Mp%df%erCoreService.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\MpDlpCmd.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\MpDlpService.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\mpextms.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\MpSigStub.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\MsMpEng.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\MsMpEngCP.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\MsSense.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\NisSrv.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\OfflineScannerShell.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\SecureKernel.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
+%ra% "HKLM\%smwci%\ConfigSecurityPolicy.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\DlpUserAgent.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\%df%erbootstrapper.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\%df%erAiPlatformHost.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\%df%erAgentScan.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\%df%erSessionHelper.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\MdOdrMcpFilter.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\mpam-d.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\mpam-fe.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\mpam-fe_bd.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\mpas-d.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\mpas-fe.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\mpas-fe_bd.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\mpav-d.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\mpav-fe.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\mpav-fe_bd.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\UpdatePlatform.amd64fre.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\MpCmdRun.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\MpCopyAccelerator.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\Mp%df%erCoreService.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\MpDlpCmd.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\MpDlpService.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\mpextms.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\MpSigStub.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\MsMpEng.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\MsMpEngCP.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\MsSense.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\NisSrv.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\OfflineScannerShell.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\SecureKernel.exe" %dbg%>nul 2>&1
 %ifNdef% NotDisableSecHealth (
-	%ra% "HKLM\%smwci%\SecurityHealthHost.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-	%ra% "HKLM\%smwci%\SecurityHealthService.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-	%ra% "HKLM\%smwci%\SecurityHealthSystray.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-	%ra% "HKLM\%smwci%\SgrmBroker.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
+	%ra% "HKLM\%smwci%\SecurityHealthHost.exe" %dbg%>nul 2>&1
+	%ra% "HKLM\%smwci%\SecurityHealthService.exe" %dbg%>nul 2>&1
+	%ra% "HKLM\%smwci%\SecurityHealthSetup.exe" %dbg%>nul 2>&1
+	%ra% "HKLM\%smwci%\SecurityHealthSystray.exe" %dbg%>nul 2>&1
+	%ra% "HKLM\%smwci%\SgrmBroker.exe" %dbg%>nul 2>&1
 )
-%ra% "HKLM\%smwci%\SenseAP.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\SenseAPToast.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\SenseCM.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\SenseGPParser.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\SenseIdentity.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\SenseImdsCollector.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\SenseIR.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\SenseNdr.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\SenseSampleUploader.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\SenseTVM.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\SenseCE.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-%ra% "HKLM\%smwci%\%ss%.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
-if exist "%sysdir%MRT.exe" %ra% "HKLM\%smwci%\MRT.exe" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
+%ra% "HKLM\%smwci%\SenseAP.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\SenseAPToast.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\SenseCM.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\SenseCncProxy.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\SenseGPParser.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\SenseIdentity.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\SenseImdsCollector.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\SenseIR.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\SenseNdr.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\SenseSampleUploader.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\SenseTVM.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\SenseCE.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\%ss%.exe" %dbg%>nul 2>&1
+%ra% "HKLM\%smwci%\CHXSmartScreen.exe" %dbg%>nul 2>&1
+if exist "%sysdir%MRT.exe" %ra% "HKLM\%smwci%\MRT.exe" %dbg%>nul 2>&1
 %msg% "Blocking services via fake dependency..." "Блокировка сервисов через поддельную зависимость..."
 for %%s in (Win%df% MDCoreSvc WdNisSvc Sense webthreatdefsvc webthreatdefusersvc WdNisDrv WdAiNisDrv WdBoot WdDevFlt WdFilter MsSecWfp MsSecFlt MsSecCore wtd wesp wespelam KslD) do call :BrokeService "%%~s"
 %ifdef% DisableAppLocker for %%s in (AppID AppIDSvc applockerfltr) do call :BrokeService "%%~s"
@@ -3025,12 +3353,13 @@ md "%sysdir%CodeIntegrity\CIPolicies\%dl%d">nul 2>&1
 %ifdef% DisablePkcsPolicies %bcdedit% /enum {current}|%findstr% /i /r /c:"hypervisorlaunchtype  *Auto" /c:"hypervisorlaunchtype  *On">nul 2>&1&&set hyperv=1
 %ifdef% DisablePkcsPolicies %ifdef% hyperv move /y "%sysdir%CodeIntegrity\CIPolicies\%dl%d\VbsSiPolicy.p7b" "%sysdir%CodeIntegrity\">nul 2>&1
 move /y "%sysdir%CodeIntegrity\CIPolicies\Active\*.cip" "%sysdir%CodeIntegrity\CIPolicies\%dl%d\">nul 2>&1
+::these two inbox policies only reside in System32 (never on EFI) and are kept active to prevent boot and Store failures
 move /y "%sysdir%CodeIntegrity\CIPolicies\%dl%d\{60FD87F8-4593-44A0-91B0-2E0DA022F248}.cip" "%sysdir%CodeIntegrity\CIPolicies\Active\">nul 2>&1
 move /y "%sysdir%CodeIntegrity\CIPolicies\%dl%d\{0283AC0F-FFF1-49AE-ADA1-8A933130CAD6}.cip" "%sysdir%CodeIntegrity\CIPolicies\Active\">nul 2>&1
 exit /b
 
 :BlockProcess
-%ra% "HKLM\%smwci%\%~1" /v "Debugger" /t %sz% /d "dllhost.exe" /f>nul 2>&1
+%ra% "HKLM\%smwci%\%~1" %dbg%>nul 2>&1
 exit /b %errorlevel%
 
 :UnBlockProcess
@@ -3059,22 +3388,22 @@ call :StopTelemetry
 %msg% "Deleting tasks in the scheduler for re-disabling after updates..." "Удаление заданий в планировщике для пере-отключения после обновлений..."
 %schtasks% /Query 2>nul | %findstr% /C:"ReDisabling %df%er">nul 2>&1&&(
 	chcp 437 >nul 2>&1
-	%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "Get-ScheduledTask -TaskPath \"\ReDisabling %df%er\*\" | Unregister-ScheduledTask -Confirm:$false">nul 2>&1
+	%psc% -c "Get-ScheduledTask -TaskPath \"\ReDisabling %df%er\*\" | Unregister-ScheduledTask -Confirm:$false">nul 2>&1
 	chcp 65001 >nul 2>&1
 	%schtasks% /Delete /tn "ReDisabling %df%er\Events" /f>nul 2>&1
 	%schtasks% /Delete /tn "ReDisabling %df%er\Tasks" /f>nul 2>&1
 	%schtasks% /Delete /tn "ReDisabling %df%er" /f>nul 2>&1  )
 del /f /q "%sysdir%Re%dl%%df%er.cmd">nul 2>&1        
 %msg% "Restore default setting for current user..." "Восстановление настроек по умолчанию для текущего пользователя..."
-%rd% "HKCU\%smw% Security Health\State" /v "AppAndBrowser_Edge%ss%Off" /f>nul 2>&1
-%rd% "HKCU\%smw% Security Health\State" /v "AppAndBrowser_Pua%ss%Off" /f>nul 2>&1
-%rd% "HKCU\%smw% Security Health\State" /v "AppAndBrowser_StoreApps%ss%Off" /f>nul 2>&1
-%rd% "HKCU\%smw%\%cv%\AppHost" /v "%el%WebContentEvaluation" /f>nul 2>&1
-%rd% "HKCU\%smw%\%cv%\AppHost" /v "PreventOverride" /f>nul 2>&1
-%rd% "HKCU\%smw%\%cv%\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance" /v "%el%d" /f>nul 2>&1
-%rd% "HKCU\%smw%\%cv%\Policies\Attachments" /v "SaveZoneInformation" /f>nul 2>&1
-%rd% "HKCU\%smw%\%cv%\Policies\Attachments" /v "HideZoneInfoOnProperties" /f>nul 2>&1
-%rd% "HKCU\%smw%\%cv%\Policies\Attachments" /v "ScanWithAntiVirus" /f>nul 2>&1
+%rd% "HKCU\%shs%" /v "AppAndBrowser_Edge%ss%Off" /f>nul 2>&1
+%rd% "HKCU\%shs%" /v "AppAndBrowser_Pua%ss%Off" /f>nul 2>&1
+%rd% "HKCU\%shs%" /v "AppAndBrowser_StoreApps%ss%Off" /f>nul 2>&1
+%rd% "HKCU\%ah%" /v "%el%WebContentEvaluation" /f>nul 2>&1
+%rd% "HKCU\%ah%" /v "PreventOverride" /f>nul 2>&1
+%rd% "HKCU\%ntf%" /v "%el%d" /f>nul 2>&1
+%rd% "HKCU\%att%" /v "SaveZoneInformation" /f>nul 2>&1
+%rd% "HKCU\%att%" /v "HideZoneInfoOnProperties" /f>nul 2>&1
+%rd% "HKCU\%att%" /v "ScanWithAntiVirus" /f>nul 2>&1
 %rd% "HKCU\%smw%\%cv%\Policies\Associations" /v "DefaultFileTypeRisk" /f>nul 2>&1
 %rd% "HKCU\%spm%\Edge" /v "%ss%%el%d" /f>nul 2>&1
 %rd% "HKCU\%spm%\Edge" /v "%ss%Pua%el%d" /f>nul 2>&1
@@ -3084,15 +3413,15 @@ del /f /q "%sysdir%Re%dl%%df%er.cmd">nul 2>&1
 %rd% "HKCU\%spm%\Windows\%cv%\Internet Settings\Zones\3" /v "180F" /f>nul 2>&1
 %rd% "HKCU\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3" /v "180F" /f>nul 2>&1
 for /f "tokens=7 delims=\" %%a in ('%rq% "%plist%" 2^>nul ^| %findstr% /R /C:"S-1-5-21-" /C:"S-1-12-1-" ^| %findstr% /I /R /V "\.bak$"') do (
-	%rd% "HKU\%%a\%smw% Security Health\State" /v "AppAndBrowser_Edge%ss%Off" /f>nul 2>&1
-	%rd% "HKU\%%a\%smw% Security Health\State" /v "AppAndBrowser_Pua%ss%Off" /f>nul 2>&1
-	%rd% "HKU\%%a\%smw% Security Health\State" /v "AppAndBrowser_StoreApps%ss%Off" /f>nul 2>&1
-	%rd% "HKU\%%a\%smw%\%cv%\AppHost" /v "%el%WebContentEvaluation" /f>nul 2>&1
-	%rd% "HKU\%%a\%smw%\%cv%\AppHost" /v "PreventOverride" /f>nul 2>&1
-	%rd% "HKU\%%a\%smw%\%cv%\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance" /v "%el%d" /f>nul 2>&1
-	%rd% "HKU\%%a\%smw%\%cv%\Policies\Attachments" /v "SaveZoneInformation" /f>nul 2>&1
-	%rd% "HKU\%%a\%smw%\%cv%\Policies\Attachments" /v "HideZoneInfoOnProperties" /f>nul 2>&1
-	%rd% "HKU\%%a\%smw%\%cv%\Policies\Attachments" /v "ScanWithAntiVirus" /f>nul 2>&1
+	%rd% "HKU\%%a\%shs%" /v "AppAndBrowser_Edge%ss%Off" /f>nul 2>&1
+	%rd% "HKU\%%a\%shs%" /v "AppAndBrowser_Pua%ss%Off" /f>nul 2>&1
+	%rd% "HKU\%%a\%shs%" /v "AppAndBrowser_StoreApps%ss%Off" /f>nul 2>&1
+	%rd% "HKU\%%a\%ah%" /v "%el%WebContentEvaluation" /f>nul 2>&1
+	%rd% "HKU\%%a\%ah%" /v "PreventOverride" /f>nul 2>&1
+	%rd% "HKU\%%a\%ntf%" /v "%el%d" /f>nul 2>&1
+	%rd% "HKU\%%a\%att%" /v "SaveZoneInformation" /f>nul 2>&1
+	%rd% "HKU\%%a\%att%" /v "HideZoneInfoOnProperties" /f>nul 2>&1
+	%rd% "HKU\%%a\%att%" /v "ScanWithAntiVirus" /f>nul 2>&1
 	%rd% "HKU\%%a\%smw%\%cv%\Policies\Associations" /v "DefaultFileTypeRisk" /f>nul 2>&1
 	%rd% "HKU\%%a\%spm%\Edge" /v "%ss%%el%d" /f>nul 2>&1
 	%rd% "HKU\%%a\%spm%\Edge" /v "%ss%Pua%el%d" /f>nul 2>&1
@@ -3101,6 +3430,25 @@ for /f "tokens=7 delims=\" %%a in ('%rq% "%plist%" 2^>nul ^| %findstr% /R /C:"S-
 	%ra% "HKU\%%a\Software\Microsoft\Edge\%ss%Pua%el%d" /ve /t %dw%  /d 1 /f>nul 2>&1
 	%rd% "HKU\%%a\%spm%\Windows\%cv%\Internet Settings\Zones\3" /v "180F" /f>nul 2>&1
 	%rd% "HKU\%%a\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3" /v "180F" /f>nul 2>&1
+)
+%rq% "HKU\DefaultUser">nul 2>&1 && (
+	%rd% "HKU\DefaultUser\%shs%" /v "AppAndBrowser_Edge%ss%Off" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%shs%" /v "AppAndBrowser_Pua%ss%Off" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%shs%" /v "AppAndBrowser_StoreApps%ss%Off" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%ah%" /v "%el%WebContentEvaluation" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%ah%" /v "PreventOverride" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%ntf%" /v "%el%d" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%att%" /v "SaveZoneInformation" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%att%" /v "HideZoneInfoOnProperties" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%att%" /v "ScanWithAntiVirus" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%smw%\%cv%\Policies\Associations" /v "DefaultFileTypeRisk" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%spm%\Edge" /v "%ss%%el%d" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%spm%\Edge" /v "%ss%Pua%el%d" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%spm%\Edge" /v "PreventOverride" /f>nul 2>&1
+	%ra% "HKU\DefaultUser\Software\Microsoft\Edge\%ss%%el%d" /ve /t %dw%  /d 1 /f>nul 2>&1
+	%ra% "HKU\DefaultUser\Software\Microsoft\Edge\%ss%Pua%el%d" /ve /t %dw%  /d 1 /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%spm%\Windows\%cv%\Internet Settings\Zones\3" /v "180F" /f>nul 2>&1
+	%rd% "HKU\DefaultUser\%spm%\Windows\%cv%\Internet Settings\Lockdown_Zones\3" /v "180F" /f>nul 2>&1
 )
 %msg% "Enabling UWP apps..." "Включение UWP приложений..."
 call :UnBlockUWP chxapp
@@ -3117,21 +3465,21 @@ call :UserPolList
 call :MachinePolList
 %msg% "Processing GroupPolicy\User\Registry.pol..." "Обработка GroupPolicy\User\Registry.pol..."
 set PolWork=Del
-set "PolIn=%temp%\%ASN%user.txt"
+set "PolIn=%up%"
 set "PolOut=%sysdir%GroupPolicy\User\Registry.pol"
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -f "%PolFile%">nul 2>&1
+%psc% -f "%PolFile%">nul 2>&1
 chcp 65001 >nul 2>&1
 %msg% "Processing GroupPolicy\Machine\Registry.pol..." "Обработка GroupPolicy\Machine\Registry.pol..."
-set "PolIn=%temp%\%ASN%machine.txt"
+set "PolIn=%mp%"
 set "PolOut=%sysdir%GroupPolicy\Machine\Registry.pol"
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -f "%PolFile%">nul 2>&1
+%psc% -f "%PolFile%">nul 2>&1
 chcp 65001 >nul 2>&1
 del /f /q "%PolFile%">nul 2>&1
 set "PolFile="
-del /f /q "%temp%\%ASN%user.txt">nul 2>&1
-del /f /q "%temp%\%ASN%machine.txt">nul 2>&1
+del /f /q "%up%">nul 2>&1
+del /f /q "%mp%">nul 2>&1
 if exist "%save%GroupPolicy\Machine\Registry.pol" copy /b /y "%save%GroupPolicy\Machine\Registry.pol" "%sysdir%GroupPolicy\Machine\Registry.pol">nul 2>&1
 if exist "%save%GroupPolicy\User\Registry.pol" copy /b /y "%save%GroupPolicy\User\Registry.pol" "%sysdir%GroupPolicy\User\Registry.pol">nul 2>&1
 %ifNdef% SAFEBOOT_OPTION (if exist "%gpupdate%" (%msg% "Updating policy..." "Обновление политик...")&("%gpupdate%" /force>nul 2>&1||"%gpupdate%" /force>nul 2>&1)) else (if exist "%gpupdate%" %ra% "HKLM\%smw%\%cv%\RunOnce" /v "gpupdate" /t %sz% /d "%gpupdate% /force" /f>nul 2>&1)
@@ -3173,51 +3521,51 @@ if defined SettingsPageVisibility (%ra% "%HidePath%" /v "SettingsPageVisibility"
 %rd% "HKLM\%smwd% Security Center\Virus and threat protection" /v "UILockdown" /f>nul 2>&1
 %rd% "HKLM\%smwd%" /v "%dl%AntiSpyware" /f>nul 2>&1
 %rd% "HKLM\%smwd%" /v "%dl%AntiVirus" /f>nul 2>&1
-%ra% "HKLM\%smwd%" /v "HybridMode%el%d" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%" /v "IsServiceRunning" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%" /v "ProductStatus" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%smwd%" /v "HybridMode%el%d" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%" /v "IsServiceRunning" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%" /v "ProductStatus" %d0%>nul 2>&1
 %ra% "HKLM\%smwd%" /v "ProductType" /t %dw% /d "2" /f>nul 2>&1
-%ra% "HKLM\%smwd%" /v "PUAProtection" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%" /v "SmartLockerMode" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%" /v "VerifiedAndReputableTrustMode%el%d" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%" /v "SacLearningModeSwitch" /t %dw% /d 0 /f>nul 2>&1
+%ra% "HKLM\%smwd%" /v "PUAProtection" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%" /v "SmartLockerMode" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%" /v "VerifiedAndReputableTrustMode%el%d" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%" /v "SacLearningModeSwitch" %d0%>nul 2>&1
 %rq% "HKLM\%smwd%\CoreService">nul 2>&1||goto :SkipRestoreCoreService
-%ra% "HKLM\%smwd%\CoreService" /v "%dl%CoreService1DSTelemetry" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\CoreService" /v "%dl%CoreServiceECSIntegration" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\CoreService" /v "Md%dl%ResController" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\CoreService" /v "Md%el%CoreSvcRemediation" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%smwd%\CoreService" /v "%dl%CoreService1DSTelemetry" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\CoreService" /v "%dl%CoreServiceECSIntegration" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\CoreService" /v "Md%dl%ResController" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\CoreService" /v "Md%el%CoreSvcRemediation" %d1%>nul 2>&1
 :SkipRestoreCoreService
-%rq% "HKLM\%smwd%\Device Control">nul 2>&1&&%ra% "HKLM\%smwd%\Device Control" /v "WddState" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features" /v "%el%CACS" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features" /v "%el%WdAiNiDrv" /t %dw% /d 0 /f>nul 2>&1
+%rq% "HKLM\%smwd%\Device Control">nul 2>&1&&%ra% "HKLM\%smwd%\Device Control" /v "WddState" %d1%>nul 2>&1
+%ra% "HKLM\%smwd%\Features" /v "%el%CACS" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\Features" /v "%el%WdAiNiDrv" %d0%>nul 2>&1
 %rd% "HKLM\%smwd%\Features" /v "Protection" /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features" /v "TamperProtection" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%smwd%\Features" /v "TamperProtection" %d1%>nul 2>&1
 %ra% "HKLM\%smwd%\Features" /v "TamperProtectionSource" /t %dw% /d "5" /f>nul 2>&1
 %ra% "HKLM\%smwd%\Features" /v "MpPlatformKillbitsFromEngine" /t REG_BINARY /d "0000000400000000" /f>nul 2>&1
 %ra% "HKLM\%smwd%\Features" /v "MpCapability" /t REG_BINARY /d "ff01000000000000" /f>nul 2>&1
-%rq% "HKLM\%smwd%\Features\EcsConfigs">nul 2>&1||goto :SkipRestoreEcsConfigs
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "%el%AdsSymlinkMitigation_MpRamp" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "%el%BmProcessInfoMetastoreMaintenance_MpRamp" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "%el%CIWorkaroundOnCFA%el%d_MpRamp" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "Md%dl%ResController" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "Mp%dl%PropBagNotification" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "Mp%dl%ResourceMonitoring" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "Mp%el%NoMetaStoreProcessInfoContainer" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "Mp%el%PurgeHipsCache" /t %dw% /d 1 /f>nul 2>&1
-%rd% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_AdvertiseLogonMinutesFeature" /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_%el%CommonMetricsEvents" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_%el%ImpersonationOnNetworkResourceScan" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_%el%PersistedScanV2" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_Kernel_%el%FolderGuardOnPostCreate" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_Kernel_SystemIoRequestWorkOnBehalfOf" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_Md%dl%1ds" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_Md%el%CoreService" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpFC_Rtp%el%%df%erConfigMonitoring" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Features\EcsConfigs" /v "MpForceDllHostScanExeOnOpen" /t %dw% /d 1 /f>nul 2>&1
+%rq% "HKLM\%ecs%">nul 2>&1||goto :SkipRestoreEcsConfigs
+%ra% "HKLM\%ecs%" /v "%el%AdsSymlinkMitigation_MpRamp" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "%el%BmProcessInfoMetastoreMaintenance_MpRamp" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "%el%CIWorkaroundOnCFA%el%d_MpRamp" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "Md%dl%ResController" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "Mp%dl%PropBagNotification" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "Mp%dl%ResourceMonitoring" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "Mp%el%NoMetaStoreProcessInfoContainer" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "Mp%el%PurgeHipsCache" %d1%>nul 2>&1
+%rd% "HKLM\%ecs%" /v "MpFC_AdvertiseLogonMinutesFeature" /f>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_%el%CommonMetricsEvents" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_%el%ImpersonationOnNetworkResourceScan" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_%el%PersistedScanV2" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_Kernel_%el%FolderGuardOnPostCreate" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_Kernel_SystemIoRequestWorkOnBehalfOf" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_Md%dl%1ds" %d0%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_Md%el%CoreService" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpFC_Rtp%el%%df%erConfigMonitoring" %d1%>nul 2>&1
+%ra% "HKLM\%ecs%" /v "MpForceDllHostScanExeOnOpen" %d1%>nul 2>&1
 :SkipRestoreEcsConfigs
-%rd% "HKLM\%smwd%\Real-Time Protection" /v "%dl%AsyncScanOnOpen" /f>nul 2>&1
-%ra% "HKLM\%smwd%\Real-Time Protection" /v "%dl%RealtimeMonitoring" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%smwd%\Real-Time Protection" /v "Dpa%dl%d" /t %dw% /d 0 /f>nul 2>&1
+%rd% "HKLM\%smwd%\%rtp%" /v "%dl%AsyncScanOnOpen" /f>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%RealtimeMonitoring" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "Dpa%dl%d" %d0%>nul 2>&1
 %rd% "HKLM\%smwd%\Scan" /v "AvgCPULoadFactor" /f>nul 2>&1
 %rd% "HKLM\%smwd%\Scan" /v "%dl%ArchiveScanning" /f>nul 2>&1
 %rd% "HKLM\%smwd%\Scan" /v "%dl%EmailScanning" /f>nul 2>&1
@@ -3226,13 +3574,13 @@ if defined SettingsPageVisibility (%ra% "%HidePath%" /v "SettingsPageVisibility"
 %rd% "HKLM\%smwd%\Scan" /v "%dl%ScanningNetworkFiles" /f>nul 2>&1
 %rd% "HKLM\%smwd%\Scan" /v "LowCpuPriority" /f>nul 2>&1
 %rd% "HKLM\%smwd%\Signature Updates" /v "%dl%DefaultSigs" /f>nul 2>&1
-%ra% "HKLM\%smwd%\Spynet" /v "MAPSconcurrency" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%smwd%\Spynet" /v "MAPSconcurrency" %d1%>nul 2>&1
 %ra% "HKLM\%smwd%\Spynet" /v "SpyNetReporting" /t %dw% /d "2" /f>nul 2>&1
 %ra% "HKLM\%smwd%\Spynet" /v "SpyNetReportingLocation" /t %sz% /d "SOAP:https://wdcp.microsoft.com/WdCpSrvc.asmx SOAP:https://wdcpalt.microsoft.com/WdCpSrvc.asmx REST:https://wdcp.microsoft.com/wdcp.svc/submitReport REST:https://wdcpalt.microsoft.com/wdcp.svc/submitReport BOND:https://wdcp.microsoft.com/wdcp.svc/bond/submitreport BOND:https://wdcpalt.microsoft.com/wdcp.svc/bond/submitreport" /f>nul 2>&1
-%ra% "HKLM\%smwd%\Spynet" /v "SubmitSamplesConsent" /t %dw% /d 1 /f>nul 2>&1
-%rd% "HKLM\%smwd%\%wd% Exploit Guard\ASR" /v "%el%ASRConsumers" /f>nul 2>&1
-%rd% "HKLM\%smwd%\%wd% Exploit Guard\Controlled Folder Access" /v "%el%ControlledFolderAccess" /f>nul 2>&1
-%rd% "HKLM\%smwd%\%wd% Exploit Guard\Network Protection" /v "%el%NetworkProtection" /f>nul 2>&1
+%ra% "HKLM\%smwd%\Spynet" /v "SubmitSamplesConsent" %d1%>nul 2>&1
+%rd% "HKLM\%wdeg%\ASR" /v "%el%ASRConsumers" /f>nul 2>&1
+%rd% "HKLM\%wdeg%\Controlled Folder Access" /v "%el%ControlledFolderAccess" /f>nul 2>&1
+%rd% "HKLM\%wdeg%\Network Protection" /v "%el%NetworkProtection" /f>nul 2>&1
 %rd% "HKLM\%smwci%\ConfigSecurityPolicy.exe" /f>nul 2>&1
 %rd% "HKLM\%smwci%\DlpUserAgent.exe" /f>nul 2>&1
 %rd% "HKLM\%smwci%\%df%erbootstrapper.exe" /f>nul 2>&1
@@ -3273,24 +3621,31 @@ if defined SettingsPageVisibility (%ra% "%HidePath%" /v "SettingsPageVisibility"
 %rd% "HKLM\%smwci%\SenseSampleUploader.exe" /f>nul 2>&1
 %rd% "HKLM\%smwci%\SenseTVM.exe" /f>nul 2>&1
 %rd% "HKLM\%smwci%\SenseCE.exe" /f>nul 2>&1
+%rd% "HKLM\%smwci%\SenseCncProxy.exe" /f>nul 2>&1
 %rd% "HKLM\%smwci%\SgrmBroker.exe" /f>nul 2>&1
+%rd% "HKLM\%smwci%\SecurityHealthSetup.exe" /f>nul 2>&1
 %rd% "HKLM\%smwci%\%ss%.exe" /f>nul 2>&1
+%rd% "HKLM\%smwci%\CHXSmartScreen.exe" /f>nul 2>&1
+%rd% "HKLM\%smwci%\%df%erAiPlatformHost.exe" /f>nul 2>&1
+%rd% "HKLM\%smwci%\%df%erAgentScan.exe" /f>nul 2>&1
+%rd% "HKLM\%smwci%\%df%erSessionHelper.exe" /f>nul 2>&1
+%rd% "HKLM\%smwci%\MdOdrMcpFilter.exe" /f>nul 2>&1
 %rd% "HKLM\%smwci%\MRT.exe" /v "Debugger" /f>nul 2>&1
 %ra% "HKLM\%smw% NT\%cv%\Svchost" /v "WebThreatDefense" /t %msz% /d "webthreatdefsvc" /f>nul 2>&1
 for %%s in (Win%df% MDCoreSvc WdNisSvc Sense SgrmBroker webthreatdefsvc webthreatdefusersvc WdNisDrv WdAiNisDrv WdBoot WdDevFlt WdFilter SgrmAgent MsSecWfp MsSecFlt MsSecCore wtd wesp wespelam KslD AppID AppIDSvc applockerfltr wscsvc SecurityHealthService) do call :UnBrokeService "%%~s"
-%rd% "HKLM\%smw%\%cv%\AppHost" /v "%el%WebContentEvaluation" /f>nul 2>&1
+%rd% "HKLM\%ah%" /v "%el%WebContentEvaluation" /f>nul 2>&1
 %rd% "HKLM\%smw%\%cv%\Explorer" /v "Aic%el%d" /f>nul 2>&1
 %rd% "HKLM\%smw%\%cv%\Explorer" /v "%ss%%el%d" /f>nul 2>&1
 %ra% "HKLM\%smw%\%cv%\Explorer\StartupApproved\Run" /v "SecurityHealth" /t REG_BINARY /d "040000000000000000000000" /f>nul 2>&1
-%rd% "HKLM\%smw%\%cv%\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance" /f>nul 2>&1
+%rd% "HKLM\%ntf%" /f>nul 2>&1
 %ra% "HKLM\%smw%\%cv%\Run" /v "SecurityHealth" /t REG_EXPAND_SZ /d "%%windir%%\system32\SecurityHealthSystray.exe" /f>nul 2>&1
 %rd% "HKLM\%smw%\%cv%\Run\Autoruns%dl%d" /v "SecurityHealth" /f>nul 2>&1
 %ra% "HKLM\%smw%\%cv%\Shell Extensions\Approved" /v "{09A47860-11B0-4DA5-AFA5-26D86198A780}" /t %sz% /d "EPP" /f>nul 2>&1
 %rd% "HKLM\%smw%\%cv%\Shell Extensions\Blocked" /v "{09A47860-11B0-4DA5-AFA5-26D86198A780}" /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\%evt%%wd%/Operational" /v "%el%d" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\%evt%%wd%/WHC" /v "%el%d" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%evc%%wd%/Operational" /v "%el%d" %d1%>nul 2>&1
+%ra% "HKLM\%evc%%wd%/WHC" /v "%el%d" %d1%>nul 2>&1
 %rd% "HKLM\SOFTWARE\Microsoft\MicrosoftEdge\PhishingFilter" /f>nul 2>&1
-%rd% "HKLM\%spmwd% Security Center" /f>nul 2>&1
+%rd% "HKLM\%wsc%" /f>nul 2>&1
 %rd% "HKLM\%spmwd%" /f>nul 2>&1
 %rd% "HKLM\%spm%\Edge" /v "%ss%%el%d" /f>nul 2>&1
 %rd% "HKLM\%spm%\Edge" /v "%ss%Pua%el%d" /f>nul 2>&1
@@ -3301,8 +3656,8 @@ for %%s in (Win%df% MDCoreSvc WdNisSvc Sense SgrmBroker webthreatdefsvc webthrea
 %rd% "HKLM\%spm%\Windows\System" /v "%el%%ss%" /f>nul 2>&1
 %rd% "HKLM\%spm%\Windows\System" /v "Shell%ss%Level" /f>nul 2>&1
 %rd% "HKLM\%spm%\Windows\WTDS\Components" /f>nul 2>&1
-%rd% "HKLM\%smw%\%cv%\WTDS\FeatureFlags" /v "BlockUxDisabled" /f>nul 2>&1
-%rd% "HKLM\%smw%\%cv%\WTDS\FeatureFlags" /v "TelemetryCalls%el%d" /f>nul 2>&1
+%rd% "HKLM\%wtds%\FeatureFlags" /v "BlockUxDisabled" /f>nul 2>&1
+%rd% "HKLM\%wtds%\FeatureFlags" /v "TelemetryCalls%el%d" /f>nul 2>&1
 %ra% "HKLM\%scs%\ConDrv" /v "Start" /t %dw% /d 3 /f>nul 2>&1
 %rd% "HKLM\%scc%\CI\State" /f>nul 2>&1
 %rd% "HKLM\%sccd%" /v "%el%VirtualizationBasedSecurity" /f>nul 2>&1
@@ -3310,14 +3665,14 @@ for %%s in (Win%df% MDCoreSvc WdNisSvc Sense SgrmBroker webthreatdefsvc webthrea
 %rd% "HKLM\%sccd%" /v "RequirePlatformSecurityFeatures" /f>nul 2>&1
 %rd% "HKLM\%sccd%" /v "RequireMicrosoftSignedBootChain" /f>nul 2>&1
 %rd% "HKLM\%sccd%\Scenarios\CredentialGuard" /f>nul 2>&1
-%rd% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /f>nul 2>&1
+%rd% "HKLM\%hvci%" /f>nul 2>&1
 %rd% "HKLM\%sccd%\Scenarios\KernelShadowStacks" /f>nul 2>&1
 %rd% "HKLM\%sccd%\Scenarios\SystemGuard" /f>nul 2>&1
 %rd% "HKLM\%sccd%\Capabilities" /f>nul 2>&1
 %ra% "HKLM\%scc%\Ubpm" /v "CriticalMaintenance_%df%erCleanup" /t %sz% /d "NT Task\Microsoft\Windows\%wd%\%wd% Cleanup" /f>nul 2>&1
 %ra% "HKLM\%scc%\Ubpm" /v "CriticalMaintenance_%df%erVerification" /t %sz% /d "NT Task\Microsoft\Windows\%wd%\%wd% Verification" /f>nul 2>&1
-%ra% "HKLM\%scc%\WMI\Autologger\%df%erApiLogger" /v "Start" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%scc%\WMI\Autologger\%df%erAuditLogger" /v "Start" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%scc%\WMI\Autologger\%df%erApiLogger" /v "Start" %d1%>nul 2>&1
+%ra% "HKLM\%scc%\WMI\Autologger\%df%erAuditLogger" /v "Start" %d1%>nul 2>&1
 %ra% "HKLM\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System" /v "WebThreatDefSvc_Allow_In" /t %sz% /d "v2.0|Action=Allow|Dir=In|App=%%SystemRoot%%\system32\svchost.exe|Svc=WebThreatDefSvc|LPort=443|Protocol=6|Name=Allow WebThreatDefSvc to receive from port 443|" /f>nul 2>&1
 %ra% "HKLM\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System" /v "WebThreatDefSvc_Allow_Out" /t %sz% /d "v2.0|Action=Allow|Dir=Out|App=%%SystemRoot%%\system32\svchost.exe|Svc=WebThreatDefSvc|RPort=443|Protocol=6|Name=Allow WebThreatDefSvc to send to port 443|" /f>nul 2>&1
 %ra% "HKLM\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System" /v "WebThreatDefSvc_Block_In" /t %sz% /d "v2.0|Action=Block|Dir=In|App=%%SystemRoot%%\system32\svchost.exe|Svc=WebThreatDefSvc|Name=Block inbound traffic to WebThreatDefSvc|" /f>nul 2>&1
@@ -3326,36 +3681,36 @@ for %%s in (Win%df% MDCoreSvc WdNisSvc Sense SgrmBroker webthreatdefsvc webthrea
 %ra% "HKLM\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System" /v "Windows%df%er-2" /t %sz% /d "v2.0|Action=Block|Active=TRUE|Dir=In|App=%%ProgramFiles%%\%wd%\MsMpEng.exe|Svc=Win%df%|Name=Block All In traffic to Win%df%|" /f>nul 2>&1
 %ra% "HKLM\%scs%\SharedAccess\Parameters\FirewallPolicy\RestrictedServices\Static\System" /v "Windows%df%er-3" /t %sz% /d "v2.0|Action=Block|Active=TRUE|Dir=Out|App=%%ProgramFiles%%\%wd%\MsMpEng.exe|Svc=Win%df%|Name=Block All Out traffic from Win%df%|" /f>nul 2>&1
 %rq% "HKLM\%scs%\MDCoreSvc">nul 2>&1&&%ra% "HKLM\%scs%\MDCoreSvc" /v "Start" /t %dw% /d 2 /f>nul 2>&1
-%rq% "HKLM\%scs%\MsSecCore">nul 2>&1&&%ra% "HKLM\%scs%\MsSecCore" /v "Start" /t %dw% /d 0 /f>nul 2>&1
+%rq% "HKLM\%scs%\MsSecCore">nul 2>&1&&%ra% "HKLM\%scs%\MsSecCore" /v "Start" %d0%>nul 2>&1
 %rq% "HKLM\%scs%\MsSecFlt">nul 2>&1&&%ra% "HKLM\%scs%\MsSecFlt" /v "Start" /t %dw% /d 3 /f>nul 2>&1
 %rq% "HKLM\%scs%\MsSecWfp">nul 2>&1&&%ra% "HKLM\%scs%\MsSecWfp" /v "Start" /t %dw% /d 3 /f>nul 2>&1
 %rq% "HKLM\%scs%\SecurityHealthService">nul 2>&1&&%ra% "HKLM\%scs%\SecurityHealthService" /v "Start" /t %dw% /d 3 /f>nul 2>&1
 %rq% "HKLM\%scs%\Sense">nul 2>&1&&%ra% "HKLM\%scs%\Sense" /v "Start" /t %dw% /d 3 /f>nul 2>&1
-%rq% "HKLM\%scs%\SgrmAgent">nul 2>&1&&%ra% "HKLM\%scs%\SgrmAgent" /v "Start" /t %dw% /d 0 /f>nul 2>&1
+%rq% "HKLM\%scs%\SgrmAgent">nul 2>&1&&%ra% "HKLM\%scs%\SgrmAgent" /v "Start" %d0%>nul 2>&1
 %rq% "HKLM\%scs%\SgrmBroker">nul 2>&1&&%ra% "HKLM\%scs%\SgrmBroker" /v "Start" /t %dw% /d 2 /f>nul 2>&1
-%rq% "HKLM\%scs%\WdBoot">nul 2>&1&&(%ra% "HKLM\%scs%\WdBoot" /v "Start" /t %dw% /d 0 /f>nul 2>&1&%ra% "HKLM\%scs%\WdBoot" /v "Group" /t %sz% /d "Early-Launch" /f>nul 2>&1&%ra% "HKLM\%scs%\WdBoot" /v "ImagePath" /t REG_EXPAND_SZ /d "system32\drivers\wd\WdBoot.sys" /f>nul 2>&1)
-%rq% "HKLM\%scs%\WdDevFlt">nul 2>&1&&%ra% "HKLM\%scs%\WdDevFlt" /v "Start" /t %dw% /d 0 /f>nul 2>&1
-%rq% "HKLM\%scs%\WdFilter">nul 2>&1&&(%ra% "HKLM\%scs%\WdFilter" /v "Start" /t %dw% /d 0 /f>nul 2>&1&%ra% "HKLM\%scs%\WdFilter" /v "ImagePath" /t REG_EXPAND_SZ /d "system32\drivers\wd\WdFilter.sys" /f>nul 2>&1)
+%rq% "HKLM\%scs%\WdBoot">nul 2>&1&&(%ra% "HKLM\%scs%\WdBoot" /v "Start" %d0%>nul 2>&1&%ra% "HKLM\%scs%\WdBoot" /v "Group" /t %sz% /d "Early-Launch" /f>nul 2>&1&%ra% "HKLM\%scs%\WdBoot" /v "ImagePath" /t REG_EXPAND_SZ /d "system32\drivers\wd\WdBoot.sys" /f>nul 2>&1)
+%rq% "HKLM\%scs%\WdDevFlt">nul 2>&1&&%ra% "HKLM\%scs%\WdDevFlt" /v "Start" %d0%>nul 2>&1
+%rq% "HKLM\%scs%\WdFilter">nul 2>&1&&(%ra% "HKLM\%scs%\WdFilter" /v "Start" %d0%>nul 2>&1&%ra% "HKLM\%scs%\WdFilter" /v "ImagePath" /t REG_EXPAND_SZ /d "system32\drivers\wd\WdFilter.sys" /f>nul 2>&1)
 %rq% "HKLM\%scs%\WdFilter\Instances\WdFilter Instance">nul 2>&1&&%ra% "HKLM\%scs%\WdFilter\Instances\WdFilter Instance" /v "Altitude" /t %sz% /d "328010" /f>nul 2>&1
 %rq% "HKLM\%scs%\WdNisDrv">nul 2>&1&&%ra% "HKLM\%scs%\WdNisDrv" /v "Start" /t %dw% /d 3 /f>nul 2>&1
 %rq% "HKLM\%scs%\WdAiNisDrv">nul 2>&1&&%ra% "HKLM\%scs%\WdAiNisDrv" /v "Start" /t %dw% /d 3 /f>nul 2>&1
 %rq% "HKLM\%scs%\WdNisSvc">nul 2>&1&&%ra% "HKLM\%scs%\WdNisSvc" /v "Start" /t %dw% /d 3 /f>nul 2>&1
 %rq% "HKLM\%scs%\webthreatdefsvc">nul 2>&1&&%ra% "HKLM\%scs%\webthreatdefsvc" /v "Start" /t %dw% /d 3 /f>nul 2>&1
 %rq% "HKLM\%scs%\webthreatdefusersvc">nul 2>&1&&%ra% "HKLM\%scs%\webthreatdefusersvc" /v "Start" /t %dw% /d 2 /f>nul 2>&1
-%rq% "HKLM\%scs%\Win%df%">nul 2>&1&&%ra% "HKLM\%scs%\Win%df%" /v "Start" /t %dw% /d 2 /f>nul 2>&1
+%rq% "HKLM\%scs%\Win%df%">nul 2>&1&&(%ra% "HKLM\%scs%\Win%df%" /v "Start" /t %dw% /d 2 /f>nul 2>&1&%rd% "HKLM\%scs%\Win%df%" /v "TamperProtection" /f>nul 2>&1)
 %rq% "HKLM\%scs%\wscsvc">nul 2>&1&&%ra% "HKLM\%scs%\wscsvc" /v "Start" /t %dw% /d 2 /f>nul 2>&1
 %rq% "HKLM\%scs%\wtd">nul 2>&1&&%ra% "HKLM\%scs%\wtd" /v "Start" /t %dw% /d 2 /f>nul 2>&1
-%rq% "HKLM\%scs%\wesp">nul 2>&1&&%ra% "HKLM\%scs%\wesp" /v "Start" /t %dw% /d 0 /f>nul 2>&1
-%rq% "HKLM\%scs%\wespelam">nul 2>&1&&%ra% "HKLM\%scs%\wespelam" /v "Start" /t %dw% /d 0 /f>nul 2>&1
+%rq% "HKLM\%scs%\wesp">nul 2>&1&&%ra% "HKLM\%scs%\wesp" /v "Start" %d0%>nul 2>&1
+%rq% "HKLM\%scs%\wespelam">nul 2>&1&&%ra% "HKLM\%scs%\wespelam" /v "Start" %d0%>nul 2>&1
 %rq% "HKLM\%scs%\KslD">nul 2>&1&&%ra% "HKLM\%scs%\KslD" /v "Start" /t %dw% /d 3 /f>nul 2>&1
 %rq% "HKLM\%scs%\AppID">nul 2>&1&&%ra% "HKLM\%scs%\AppID" /v "Start" /t %dw% /d 3 /f>nul 2>&1
 %rq% "HKLM\%scs%\AppIDSvc">nul 2>&1&&%ra% "HKLM\%scs%\AppIDSvc" /v "Start" /t %dw% /d 3 /f>nul 2>&1
 %rq% "HKLM\%scs%\applockerfltr">nul 2>&1&&%ra% "HKLM\%scs%\applockerfltr" /v "Start" /t %dw% /d 3 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\WTDS\Components" /v "Service%el%d" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\WTDS\Components" /v "NotifyUnsafeApp" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\WTDS\Components" /v "NotifyPasswordReuse" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\WTDS\Components" /v "NotifyMalicious" /t %dw% /d 1 /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\WTDS\Components" /v "CaptureThreatWindow" /t %dw% /d 1 /f>nul 2>&1
+%ra% "HKLM\%wtds%\Components" /v "Service%el%d" %d1%>nul 2>&1
+%ra% "HKLM\%wtds%\Components" /v "NotifyUnsafeApp" %d1%>nul 2>&1
+%ra% "HKLM\%wtds%\Components" /v "NotifyPasswordReuse" %d1%>nul 2>&1
+%ra% "HKLM\%wtds%\Components" /v "NotifyMalicious" %d1%>nul 2>&1
+%ra% "HKLM\%wtds%\Components" /v "CaptureThreatWindow" %d1%>nul 2>&1
 %rd% "HKLM\%spm%\Windows\WTDS" /f>nul 2>&1
 %rd% "HKLM\%spm%\MRT" /f>nul 2>&1
 %rd% "HKLM\%smw%\%cv%\Policies\System\Audit" /v "ProcessCreationIncludeCmdLine_%el%d" /f>nul 2>&1
@@ -3373,13 +3728,55 @@ for %%s in (Win%df% MDCoreSvc WdNisSvc Sense SgrmBroker webthreatdefsvc webthrea
 %rd% "HKLM\%smwd%\Threats\ThreatSeverityDefaultAction" /f>nul 2>&1
 %rq% "HKLM\%scc%\SafeBoot\Minimal\Win%df%_off">nul 2>&1&&%reg% copy "HKLM\%scc%\SafeBoot\Minimal\Win%df%_off" "HKLM\%scc%\SafeBoot\Minimal\Win%df%" /s /f>nul 2>&1
 %rd% "HKLM\%scc%\SafeBoot\Minimal\Win%df%_off" /f>nul 2>&1
-%rd% "HKLM\%smpm%\%df%er" /f>nul 2>&1
-%rd% "HKLM\%smpm%\Windows%df%erSecurityCenter" /f>nul 2>&1
+%rd% "HKLM\%smpd%" /f>nul 2>&1
+%rd% "HKLM\%smps%" /f>nul 2>&1
 %rd% "HKLM\%smpm%\%ss%" /f>nul 2>&1
-%rd% "HKLM\%smw%\%cv%\Policies\Attachments" /v "ScanWithAntiVirus" /f>nul 2>&1
+%rd% "HKLM\%att%" /v "ScanWithAntiVirus" /f>nul 2>&1
+%rq% "HKLM\%scc%\WMI\Autologger\SenseAuditLogger">nul 2>&1&&%ra% "HKLM\%scc%\WMI\Autologger\SenseAuditLogger" /v "Start" %d1%>nul 2>&1
+%rq% "HKLM\%ecs%">nul 2>&1&&%ra% "HKLM\%ecs%" /v "MpFC_%el%AiPlatform" %d1%>nul 2>&1
+%rd% "HKLM\%smwd%\Features" /v "TDTFeature%el%d" /f>nul 2>&1
+%rd% "HKLM\%smwd%\%rtp%" /v "AiAgentProtection" /f>nul 2>&1
+%rd% "HKLM\%smwd%\%rtp%" /v "AiAgentNetworkInspection" /f>nul 2>&1
+%rd% "HKLM\%smwd%\%rtp%" /v "%dl%AntiSpywareRealtimeProtection" /f>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%BehaviorMonitoring" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%IOAVProtection" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%OnAccessProtection" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%ScriptScanning" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%IntrusionPreventionSystem" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%RawWriteNotification" %d0%>nul 2>&1
+%ra% "HKLM\%smwd%\%rtp%" /v "%dl%ScanOnRealtime%el%" %d0%>nul 2>&1
+%rd% "HKLM\%smwd%\%rtp%" /v "Oobe%el%RtpAndSigUpdate" /f>nul 2>&1
+%rd% "HKLM\%smwd%\MpEngine" /v "MpCloudBlockLevel" /f>nul 2>&1
+%rd% "HKLM\%smwd%\MpEngine" /v "MpBafsExtendedTimeout" /f>nul 2>&1
+%rd% "HKLM\%smwd%\MpEngine" /v "%el%FileHashComputation" /f>nul 2>&1
+%ra% "HKLM\%smwd%\Spynet" /v "%dl%BlockAtFirstSeen" %d0%>nul 2>&1
+%rd% "HKLM\%smwd%\Scan" /v "%dl%CatchupFullScan" /f>nul 2>&1
+%rd% "HKLM\%smwd%\Scan" /v "%dl%CatchupQuickScan" /f>nul 2>&1
+%rd% "HKLM\%smwd%\Scan" /v "%dl%Heuristics" /f>nul 2>&1
+%rd% "HKLM\%smwd%\Scan" /v "%dl%PackedExeScanning" /f>nul 2>&1
+%rd% "HKLM\%smwd%\Scan" /v "%dl%ReparsePointScanning" /f>nul 2>&1
+%rd% "HKLM\%smwd%\Scan" /v "%dl%RestorePoint" /f>nul 2>&1
+%rd% "HKLM\%smwd%\Scan" /v "CheckForSignaturesBeforeRunningScan" /f>nul 2>&1
+%rd% "HKLM\%smwd%\Signature Updates" /v "%dl%ScanOnUpdate" /f>nul 2>&1
+%rd% "HKLM\%smwd%\Signature Updates" /v "%dl%ScheduledSignatureUpdateOnBattery" /f>nul 2>&1
+%rd% "HKLM\%smwd%\Signature Updates" /v "%dl%UpdateOnStartupWithoutEngine" /f>nul 2>&1
+%rd% "HKLM\%smwd%\Quarantine" /v "PurgeItemsAfterDelay" /f>nul 2>&1
+%rd% "HKLM\%smwd%\Exclusions" /v "%dl%AutoExclusions" /f>nul 2>&1
+%rd% "HKLM\%smwd%\UX Configuration" /v "%dl%PrivacyMode" /f>nul 2>&1
+%rd% "HKLM\%smwd%\UX Configuration" /v "AllowNonAdminFunctionality" /f>nul 2>&1
+%rd% "HKLM\SOFTWARE\WOW6432Node\Microsoft\%wd%" /v "%dl%AntiSpyware" /f>nul 2>&1
+%rq% "HKLM\%smw%\%cv%\Explorer\VolumeCaches\%wd%">nul 2>&1 && (
+	for /f "tokens=2 delims={}" %%a in ('%rq% "HKLM\%smw%\%cv%\Explorer\VolumeCaches\%wd%" /v "DisabledCLSID" 2^>nul ^| %find% "{"') do %ra% "HKLM\%smw%\%cv%\Explorer\VolumeCaches\%wd%" /ve /t %sz% /d "{%%a}" /f>nul 2>&1
+	(%rq% "HKLM\%smw%\%cv%\Explorer\VolumeCaches\%wd%" /ve 2>nul|%find% "{">nul 2>&1)||%ra% "HKLM\%smw%\%cv%\Explorer\VolumeCaches\%wd%" /ve /t %sz% /d "{C0E13E61-0CC6-11d1-BBB6-0060978B2AE6}" /f>nul 2>&1
+	%rd% "HKLM\%smw%\%cv%\Explorer\VolumeCaches\%wd%" /v "DisabledCLSID" /f>nul 2>&1
+	%ra% "HKLM\%smw%\%cv%\Explorer\VolumeCaches\%wd%" /v "Autorun" %d1%>nul 2>&1
+)
 %rq% "HKLM\SOFTWARE\Microsoft\AMSI\Providers">nul 2>&1&&%ra% "HKLM\SOFTWARE\Microsoft\AMSI\Providers\{2781761E-28E0-4109-99FE-B9D127C57AFE}" /f>nul 2>&1
 %rq% "HKLM\SOFTWARE\Microsoft\AMSI\Providers2">nul 2>&1&&%ra% "HKLM\SOFTWARE\Microsoft\AMSI\Providers2\{2781761E-28E0-4109-99FE-B9D127C57AFE}" /f>nul 2>&1
 %rq% "HKLM\SOFTWARE\Microsoft\AMSI\UacProviders">nul 2>&1&&%ra% "HKLM\SOFTWARE\Microsoft\AMSI\UacProviders\{2781761E-28E2-4109-99FE-B9D127C57AFE}" /f>nul 2>&1
+chcp 437 >nul 2>&1
+%psc% -c "foreach($p in @('%scl%\CLSID\{2781761E-28E0-4109-99FE-B9D127C57AFE}\InprocServer32','SOFTWARE\WOW6432Node\Classes\CLSID\{2781761E-28E0-4109-99FE-B9D127C57AFE}\InprocServer32')){$k=[Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($p,$true);if($k){$v=$k.GetValue('DisabledPath',$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames);if($v){$t=$k.GetValueKind('DisabledPath');$k.SetValue('',$v,$t);$k.DeleteValue('DisabledPath',$false)};$k.Close()}}">nul 2>&1
+chcp 65001 >nul 2>&1
 call :EventsWork 1
 %msg% "Restore code integrity policies..." "Восстановление политик целостности кода..."
 set "efi="
@@ -3397,35 +3794,36 @@ move /y "%sysdir%CodeIntegrity\CIPolicies\%dl%d\*.cip" "%sysdir%CodeIntegrity\CI
 rd /s /q "%sysdir%CodeIntegrity\CIPolicies\%dl%d">nul 2>&1
 if exist "%save%MySecurityDefaults.reg" %reg% import "%save%MySecurityDefaults.reg">nul 2>&1
 call :RegDll
-%ra% "HKLM\%scc%\CI\Policy" /v "VerifiedAndReputablePolicyState" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "%el%d" /t %dw% /d 0 /f>nul 2>&1
-%ra% "HKLM\%scc%\CI\Config" /v "VulnerableDriverBlocklist%el%" /t %dw% /d 0 /f>nul 2>&1
+::keep SAC/HVCI/VulnerableDriverBlocklist disabled after backup import to avoid BSOD/boot issues if unsigned drivers/programs were installed, user must re-enable them manually
+%ra% "HKLM\%scc%\CI\Policy" /v "VerifiedAndReputablePolicyState" %d0%>nul 2>&1
+%ra% "HKLM\%hvci%" /v "%el%d" %d0%>nul 2>&1
+%ra% "HKLM\%scc%\CI\Config" /v "VulnerableDriverBlocklist%el%" %d0%>nul 2>&1
 %bcdedit% /deletevalue {current} vsmlaunchtype>nul 2>&1
 set "ForRestore="
 exit /b
 
 :RegDll
 %msg% "Register security libraries..." "Регистрация библиотек безопасности..."
-%regsvr32% /s "%sys%:\Program Files\%wd%\shellext.dll">nul 2>&1
-%regsvr32% /s "%sys%:\Program Files\%wd%\AMMonitoringProvider.dll">nul 2>&1
-%regsvr32% /s "%sys%:\Program Files\%wd%\%df%CSP.dll">nul 2>&1
-%regsvr32% /s "%sys%:\Program Files\%wd%\MpOAV.dll">nul 2>&1
-%regsvr32% /s "%sys%:\Program Files\%wd%\MpProvider.dll">nul 2>&1
-%regsvr32% /s "%sys%:\Program Files\%wd%\MpUxAgent.dll">nul 2>&1
-%regsvr32% /s "%sys%:\Program Files\%wd%\MsMpCom.dll">nul 2>&1
-%regsvr32% /s "%sys%:\Program Files\%wd%\ProtectionManagement.dll">nul 2>&1
-%regsvr32% /s "%sys%:\Program Files\%wd% Advanced Threat Protection\Classification\cmicarabicwordbreaker.dll">nul 2>&1
-%regsvr32% /s "%sys%:\Program Files\%wd% Advanced Threat Protection\Classification\korwbrkr.dll">nul 2>&1
-%regsvr32% /s "%sys%:\Program Files\%wd% Advanced Threat Protection\Classification\mce.dll">nul 2>&1
-%regsvr32% /s "%sys%:\Program Files\%wd% Advanced Threat Protection\Classification\upe.dll">nul 2>&1
+%regsvr32% /s "%pfwd%\shellext.dll">nul 2>&1
+%regsvr32% /s "%pfwd%\AMMonitoringProvider.dll">nul 2>&1
+%regsvr32% /s "%pfwd%\%df%erCSP.dll">nul 2>&1
+%regsvr32% /s "%pfwd%\MpOAV.dll">nul 2>&1
+%regsvr32% /s "%pfwd%\MpProvider.dll">nul 2>&1
+%regsvr32% /s "%pfwd%\MpUxAgent.dll">nul 2>&1
+%regsvr32% /s "%pfwd%\MsMpCom.dll">nul 2>&1
+%regsvr32% /s "%pfwd%\ProtectionManagement.dll">nul 2>&1
+%regsvr32% /s "%pfwd% Advanced Threat Protection\Classification\cmicarabicwordbreaker.dll">nul 2>&1
+%regsvr32% /s "%pfwd% Advanced Threat Protection\Classification\korwbrkr.dll">nul 2>&1
+%regsvr32% /s "%pfwd% Advanced Threat Protection\Classification\mce.dll">nul 2>&1
+%regsvr32% /s "%pfwd% Advanced Threat Protection\Classification\upe.dll">nul 2>&1
 %regsvr32% /s "%sysdir%%ss%ps.dll">nul 2>&1
 %regsvr32% /s "%sysdir%ieapfltr.dll">nul 2>&1
 %regsvr32% /s "%sysdir%ThreatResponseEngine.dll">nul 2>&1
 %regsvr32% /s "%sysdir%webthreatdefsvc.dll">nul 2>&1
-if exist "%ProgramData%\Microsoft\%wd%\Platform" for /d %%D in ("%ProgramData%\Microsoft\%wd%\Platform\*") do (
+if exist "%pdwd%" for /d %%D in ("%pdwd%\*") do (
 	%regsvr32% /s "%%D\shellext.dll">nul 2>&1
 	%regsvr32% /s "%%D\AMMonitoringProvider.dll">nul 2>&1
-	%regsvr32% /s "%%D\%df%CSP.dll">nul 2>&1
+	%regsvr32% /s "%%D\%df%erCSP.dll">nul 2>&1
 	%regsvr32% /s "%%D\MpOAV.dll">nul 2>&1
 	%regsvr32% /s "%%D\MpProvider.dll">nul 2>&1
 	%regsvr32% /s "%%D\MpUxAgent.dll">nul 2>&1
@@ -3443,10 +3841,22 @@ if exist "%ProgramData%\Microsoft\%wd% Advanced Threat Protection\Platform" for 
 if exist "%sysdir%SecurityHealth" for /d %%D in ("%sysdir%SecurityHealth\*") do (
   %regsvr32% /s "%%D\SecurityHealthAgent.dll">nul 2>&1
   %regsvr32% /s "%%D\SecurityHealthProxyStub.dll">nul 2>&1
+  %regsvr32% /s "%%D\SecurityHealthSSO.dll">nul 2>&1
 )
 %regsvr32% /s "%sysdir%SecurityCenterBrokerPS.dll">nul 2>&1
-if exist %regsvr% %regsvr% /s "%syswow%\%ss%ps.dll">nul 2>&1
-if exist %regsvr% %regsvr% /s "%syswow%\ieapfltr.dll">nul 2>&1
+%regsvr32% /s "%sysdir%wscapi.dll">nul 2>&1
+%regsvr32% /s "%sysdir%wscisvif.dll">nul 2>&1
+if exist %regsvr% (
+	%regsvr% /s "%syswow%\%ss%ps.dll">nul 2>&1
+	%regsvr% /s "%syswow%\ieapfltr.dll">nul 2>&1
+	%regsvr% /s "%syswow%\SecurityCenterBrokerPS.dll">nul 2>&1
+	%regsvr% /s "%sys%:\Program Files (x86)\%wd%\MpOAV.dll">nul 2>&1
+	%regsvr% /s "%sys%:\Program Files (x86)\%wd%\shellext.dll">nul 2>&1
+	if exist "%pdwd%" for /d %%D in ("%pdwd%\*") do (
+		%regsvr% /s "%%D\x86\MpOAV.dll">nul 2>&1
+		%regsvr% /s "%%D\x86\shellext.dll">nul 2>&1
+	)
+)
 exit /b
 
 :UnBrokeService
@@ -3468,12 +3878,12 @@ for /f "tokens=*" %%a in ('%rq% "%uwpsearch%" /f "*%UWP%*" /k 2^>nul ^| %findstr
 exit /b
 
 :AddListUWP
-echo HKLM:\%smw%\%cv%\Appx\AppxAllUserStore\Deprovisioned\%UwpName%>>"%temp%\hkcu.list"
-echo HKLM:\%smw%\%cv%\Appx\AppxAllUserStore\EndOfLife\S-1-5-18\%UwpName%>>"%temp%\hkcu.list"
-for /f "tokens=*" %%a in ('%rq% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore" ^| %findstr% /R /C:"S-1-5-21-" /C:"S-1-12-1-"') do (
-	echo HKLM:\%smw%\%cv%\Appx\AppxAllUserStore\EndOfLife\%%~nxa\%UwpName%>>"%temp%\hkcu.list"
-	echo HKLM:\%smw%\%cv%\Appx\AppxAllUserStore\Deleted\EndOfLife\%%~nxa\%UwpName%>>"%temp%\hkcu.list"
-	echo HKLM:\%smw%\%cv%\Appx\AppxAllUserStore\%%~nxa\%UwpName%>>"%temp%\hkcu.list")
+echo HKLM:\%appx%\Deprovisioned\%UwpName%>>"%hc%"
+echo HKLM:\%appx%\EndOfLife\S-1-5-18\%UwpName%>>"%hc%"
+for /f "tokens=*" %%a in ('%rq% "HKLM\%appx%" ^| %findstr% /R /C:"S-1-5-21-" /C:"S-1-12-1-"') do (
+	echo HKLM:\%appx%\EndOfLife\%%~nxa\%UwpName%>>"%hc%"
+	echo HKLM:\%appx%\Deleted\EndOfLife\%%~nxa\%UwpName%>>"%hc%"
+	echo HKLM:\%appx%\%%~nxa\%UwpName%>>"%hc%")
 exit /b
 
 :BlockUWP
@@ -3483,11 +3893,11 @@ for /f "tokens=*" %%a in ('%rq% "%uwpsearch%" /f "*%UWP%*" /k 2^>nul ^| %findstr
 exit /b
 
 :DoBlockUWP
-%ra% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\Deprovisioned\%UwpName%" /f>nul 2>&1
-%ra% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\EndOfLife\S-1-5-18\%UwpName%" /f>nul 2>&1
-for /f "tokens=*" %%a in ('%rq% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore" ^| %findstr% /R /C:"S-1-5-21-" /C:"S-1-12-1-"') do (
-	%ra% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\EndOfLife\%%~nxa\%UwpName%" /f>nul 2>&1
-	%ra% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\Deleted\EndOfLife\%%~nxa\%UwpName%" /f>nul 2>&1
+%ra% "HKLM\%appx%\Deprovisioned\%UwpName%" /f>nul 2>&1
+%ra% "HKLM\%appx%\EndOfLife\S-1-5-18\%UwpName%" /f>nul 2>&1
+for /f "tokens=*" %%a in ('%rq% "HKLM\%appx%" ^| %findstr% /R /C:"S-1-5-21-" /C:"S-1-12-1-"') do (
+	%ra% "HKLM\%appx%\EndOfLife\%%~nxa\%UwpName%" /f>nul 2>&1
+	%ra% "HKLM\%appx%\Deleted\EndOfLife\%%~nxa\%UwpName%" /f>nul 2>&1
 )
 exit /b
 
@@ -3497,9 +3907,9 @@ set "UwpSeen="
 set "UwpFallback="
 set "UwpDone=|"
 for /f "tokens=*" %%a in ('%rq% "%uwpsearch%" /f "*%UWP%*" /k 2^>nul ^| %findstr% /b /i "HKEY_"') do (set "UwpName=%%~nxa"&call :CheckSeenUWP)
-for /f "tokens=*" %%a in ('%rq% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\InboxApplications" /f "*%UWP%*" /k 2^>nul ^| %findstr% /b /i "HKEY_"') do (set "UwpName=%%~nxa"&call :CheckSeenUWP)
-for /f "tokens=*" %%a in ('%rq% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\Deprovisioned" /f "*%UWP%*" /k 2^>nul ^| %findstr% /b /i "HKEY_"') do (set "UwpName=%%~nxa"&call :CheckSeenUWP)
-for /f "tokens=*" %%a in ('%rq% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\Deprovisioned" /f "*%UWP%*" /k 2^>nul ^| %findstr% /b /i "HKEY_"') do %rd% "%%a" /f >nul 2>&1
+for /f "tokens=*" %%a in ('%rq% "HKLM\%appx%\InboxApplications" /f "*%UWP%*" /k 2^>nul ^| %findstr% /b /i "HKEY_"') do (set "UwpName=%%~nxa"&call :CheckSeenUWP)
+for /f "tokens=*" %%a in ('%rq% "HKLM\%appx%\Deprovisioned" /f "*%UWP%*" /k 2^>nul ^| %findstr% /b /i "HKEY_"') do (set "UwpName=%%~nxa"&call :CheckSeenUWP)
+for /f "tokens=*" %%a in ('%rq% "HKLM\%appx%\Deprovisioned" /f "*%UWP%*" /k 2^>nul ^| %findstr% /b /i "HKEY_"') do %rd% "%%a" /f >nul 2>&1
 set "UwpSeen="
 set "UwpFallback="
 set "UwpDone="
@@ -3512,7 +3922,7 @@ set "UwpSeen=%UwpSeen% %UwpName%"
 :DoUnBlockUWP
 set "UwpPath="
 for /f "tokens=2*" %%u in ('%rq% "%uwpsearch%\%UwpName%" /v "Path" 2^>nul') do set "UwpPath=%%v"
-%ifNdef% UwpPath for /f "tokens=2*" %%u in ('%rq% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\InboxApplications\%UwpName%" /v "Path" 2^>nul') do set "UwpPath=%%v"
+%ifNdef% UwpPath for /f "tokens=2*" %%u in ('%rq% "HKLM\%appx%\InboxApplications\%UwpName%" /v "Path" 2^>nul') do set "UwpPath=%%v"
 %ifdef% UwpPath if /i not "%UwpPath:~-4%"==".xml" set "UwpPath=%UwpPath%\AppxManifest.xml"
 %ifdef% UwpPath if not exist "%UwpPath%" set "UwpPath="
 %ifNdef% UwpPath if exist "%windir%\SystemApps\%UwpName%\AppXManifest.xml" set "UwpPath=%windir%\SystemApps\%UwpName%\AppXManifest.xml"
@@ -3532,23 +3942,23 @@ for /f "tokens=2*" %%u in ('%rq% "%uwpsearch%\%UwpName%" /v "Path" 2^>nul') do s
 		set "UwpFallback=1"
 	)
 )
-%rd% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\Deprovisioned\%UwpName%" /f >nul 2>&1
-%rd% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\EndOfLife\S-1-5-18\%UwpName%" /f >nul 2>&1
-for /f "tokens=*" %%u in ('%rq% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore" ^| %findstr% /R /C:"S-1-5-21-" /C:"S-1-12-1-"') do (
-	%rd% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\EndOfLife\%%~nxu\%UwpName%" /f >nul 2>&1
-	%rd% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\Deleted\EndOfLife\%%~nxu\%UwpName%" /f >nul 2>&1
+%rd% "HKLM\%appx%\Deprovisioned\%UwpName%" /f >nul 2>&1
+%rd% "HKLM\%appx%\EndOfLife\S-1-5-18\%UwpName%" /f >nul 2>&1
+for /f "tokens=*" %%u in ('%rq% "HKLM\%appx%" ^| %findstr% /R /C:"S-1-5-21-" /C:"S-1-12-1-"') do (
+	%rd% "HKLM\%appx%\EndOfLife\%%~nxu\%UwpName%" /f >nul 2>&1
+	%rd% "HKLM\%appx%\Deleted\EndOfLife\%%~nxu\%UwpName%" /f >nul 2>&1
 )
 %ifdef% UwpPath if exist "%UwpPath%" (
 	echo "%UwpDone%"|%find% /i "|%UwpPath%|">nul 2>&1 || (
 		set "UwpDone=%UwpDone%%UwpPath%|"
 		chcp 437 >nul 2>&1
-		%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "Add-AppxPackage -%dl%DevelopmentMode -Register '%UwpPath%'" >nul 2>&1
+		%psc% -c "Add-AppxPackage -%dl%DevelopmentMode -Register '%UwpPath%'" >nul 2>&1
 		chcp 65001 >nul 2>&1
 	)
 )
 %ifNdef% SAFEBOOT_OPTION (
 	chcp 437 >nul 2>&1
-	%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "Reset-AppxPackage -Package %UwpName%" >nul 2>&1
+	%psc% -c "Reset-AppxPackage -Package %UwpName%" >nul 2>&1
 	chcp 65001 >nul 2>&1
 )
 exit /b
@@ -3636,7 +4046,7 @@ set "hyp= [Hypervisor "
 	set "av= Third-party Antivirus: "
 	set "noav= Third-party antivirus is not installed or registered in the security center"
 	set "avfilt= Antivirus is installed but not registered in the security center. "
-	set "realtime= Real-time protection                                                                    "
+	set "realtime= %rtp%                                                                    "
 	set "tamper= Tamper protection                                                                       "
 	set "smart= Smart App Control                                                                       "
 	set "vbs= Virtual based security                                                                  "
@@ -3697,13 +4107,13 @@ for /f %%A in ("%build%") do if %%A geq 22000 set WindowsVersion=%WindowsVersion
 %msg% "[1;32mSystem analysis...[0m" "[1;32mАнализ системы...[0m"
 set "ActiveAV="
 chcp 437 >nul 2>&1
-for /f "usebackq tokens=*" %%G IN (`%sysdir%WindowsPowerShell\v1.0\powershell.exe -MTA -NoP -NoL -NonI -EP Bypass -c "Get-WmiObject -ClassName AntiVirusProduct -Namespace root/SecurityCenter2 | Where-Object { ($_.productState -eq 397312 -or $_.productState -eq 266240) -and $_.displayName -ne 'Windows Defender' } | Select-Object -ExpandProperty displayName -First 1"`) do (set "ActiveAV=%%G")
+for /f "usebackq tokens=*" %%G IN (`%sysdir%WindowsPowerShell\v1.0\powershell.exe -MTA -NoP -NoL -NonI -EP Bypass -c "Get-CimInstance -ClassName AntiVirusProduct -Namespace root/SecurityCenter2 -EA 0 | Where-Object { ($_.productState -eq 397312 -or $_.productState -eq 266240) -and $_.displayName -ne 'Windows Defender' } | Select-Object -ExpandProperty displayName -First 1"`) do (set "ActiveAV=%%G")
 chcp 65001 >nul 2>&1
 call :CheckAV
 %ifdef% ActiveAV (echo %av%[36m%ActiveAV%[0m) else (%ifdef% FiltersAV (echo %avfilt%%FiltersAV%) else (echo %noav%))
 %msg% "[1;32mSystem analysis...[0m" "[1;32mАнализ системы...[0m"
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoL -NonI -EP Bypass -c "Write-host SecureBoot $(Confirm-SecureBootUEFI);Write-Host Bitlocker $((Get-BitLockerVolume -MountPoint %sys%:).VolumeStatus);Write-Host HypervisorPresent $((Get-WmiObject -ClassName Win32_ComputerSystem).HypervisorPresent);Get-MpComputerStatus;$dg=Get-WmiObject -ClassName Win32_DeviceGuard -Namespace root\Microsoft\Windows\DeviceGuard;if($dg){Write-Host VBSStatus $dg.VirtualizationBasedSecurityStatus;Write-Host VBSServices (','+($dg.SecurityServicesRunning -join ',')+ ',')};$tns=@('\Microsoft\Windows\%wd%\%wd% Cache Maintenance','\Microsoft\Windows\%wd%\%wd% Cleanup','\Microsoft\Windows\%wd%\%wd% Scheduled Scan','\Microsoft\Windows\%wd%\%wd% Verification','\Microsoft\Windows\%wd%\%wd% Update','\Microsoft\Windows\AppID\%ss%Specific','\Microsoft\Windows\ExploitGuard\ExploitGuard MDM policy Refresh','\Microsoft\Windows\Windows Error Reporting\QueueReporting');if($env:DisableAppLocker){$tns+=@('\Microsoft\Windows\AppID\PolicyConverter','\Microsoft\Windows\AppID\VerifiedPublisherCertStoreCheck')};$tc=0;$td=0;foreach($tn in $tns){$i=$tn.LastIndexOf('\')+1;$t=Get-ScheduledTask -TaskPath $tn.Substring(0,$i) -TaskName $tn.Substring($i) -EA 0;if($t){$tc++;if($t.State -eq 'Disabled'){$td++}}};Write-Host TasksCount $tc;Write-Host TasksDisabled $td">"%temp%\%AS%status.txt" 2>&1
+%psc% -c "Write-host SecureBoot $(Confirm-SecureBootUEFI);Write-Host Bitlocker $((Get-BitLockerVolume -MountPoint %sys%:).VolumeStatus);Write-Host HypervisorPresent $((Get-CimInstance -ClassName Win32_ComputerSystem).HypervisorPresent);Get-MpComputerStatus;$dg=Get-CimInstance -ClassName Win32_DeviceGuard -Namespace root\Microsoft\Windows\DeviceGuard;if($dg){Write-Host VBSStatus $dg.VirtualizationBasedSecurityStatus;Write-Host VBSServices (','+($dg.SecurityServicesRunning -join ',')+ ',')};$tns=@('\Microsoft\Windows\%wd%\%wd% Cache Maintenance','\Microsoft\Windows\%wd%\%wd% Cleanup','\Microsoft\Windows\%wd%\%wd% Scheduled Scan','\Microsoft\Windows\%wd%\%wd% Verification','\Microsoft\Windows\%wd%\%wd% Update','\Microsoft\Windows\AppID\%ss%Specific','\Microsoft\Windows\ExploitGuard\ExploitGuard MDM policy Refresh','\Microsoft\Windows\Windows Error Reporting\QueueReporting');if($env:DisableAppLocker){$tns+=@('\Microsoft\Windows\AppID\PolicyConverter','\Microsoft\Windows\AppID\VerifiedPublisherCertStoreCheck')};$tc=0;$td=0;foreach($tn in $tns){$i=$tn.LastIndexOf('\')+1;$t=Get-ScheduledTask -TaskPath $tn.Substring(0,$i) -TaskName $tn.Substring($i) -EA 0;if($t){$tc++;if($t.State -eq 'Disabled'){$td++}}};Write-Host TasksCount $tc;Write-Host TasksDisabled $td">"%temp%\%AS%status.txt" 2>&1
 chcp 65001 >nul 2>&1
 call :CheckGuardStatus
 %find% "SecureBoot True" "%temp%\%AS%status.txt">nul 2>&1&&set secboot=1||set secboot=
@@ -3717,14 +4127,16 @@ echo %secmsg%
 echo %info%
 %msg% "[1;32mSystem analysis...[0m" "[1;32mАнализ системы...[0m"
 del /f /q "%temp%\%AS%WTDS.txt">nul 2>&1
-if exist "%sys%:\Program Files\%wd%\MsMpEng.exe" (set DefExist=1) else (set "DefExist=")
+if exist "%pfwd%\MsMpEng.exe" (set DefExist=1) else (set "DefExist=")
 call :isProcess "MsMpEng.exe"&&set DefRun=1||set DefRun=
+set "DefMode="
 %find% "Antivirus%el%d" "%temp%\%AS%status.txt">nul 2>&1||goto :SkipPSCheck
 %findstr% /r /c:"Antivirus%el%d *: *True" "%temp%\%AS%status.txt" >nul 2>&1&&set DefOn=1||set DefOn=
 %findstr% /r /c:"RealTimeProtection%el%d *: *True" "%temp%\%AS%status.txt" >nul 2>&1&& set DefReal=1 || set DefReal=
 %findstr% /r /c:"IsTamperProtected *: *True" "%temp%\%AS%status.txt" >nul 2>&1&&set DefTamper=1||set DefTamper=
 %findstr% /r /c:"SmartAppControlState *: *On" "%temp%\%AS%status.txt" >nul 2>&1&&set DefSmart=1||set DefSmart=
 %ifNdef% DefSmart %findstr% /r /c:"SmartAppControlState *: *Eval" "%temp%\%AS%status.txt" >nul 2>&1&&set DefSmart=1||set DefSmart=
+for /f "tokens=1* delims=:" %%A in ('%findstr% /b /c:"AMRunningMode" "%temp%\%AS%status.txt" 2^>nul') do for /f "tokens=*" %%C in ("%%B") do set "DefMode=%%C"
 set MpStatus=1
 :SkipPSCheck
 %ifdef% MpStatus goto :SkipRegCheck
@@ -3732,8 +4144,8 @@ set MpStatus=1
 (%rq% "HKLM\%smwd%">nul 2>&1)&&((%rq% "HKLM\%smwd%" /v "%dl%AntiSpyware" 2>nul|%find% "0x1">nul 2>&1)&&set "DefOn=")
 (%rq% "HKLM\%spmwd%" /v "%dl%AntiVirus" 2>nul|%find% "0x1">nul 2>&1)&&set "DefOn="
 (%rq% "HKLM\%spmwd%" /v "%dl%AntiSpyware" 2>nul|%find% "0x1">nul 2>&1)&&set "DefOn="
-(%rq% "HKLM\%smwd%">nul 2>&1)&&((%rq% "HKLM\%smwd%\Real-Time Protection" /v "%dl%RealtimeMonitoring" 2>nul|%find% "0x1">nul 2>&1)&&set "DefReal="||set DefReal=1)||set "DefOn="
-(%rq% "HKLM\%spmwd%\Real-Time Protection" /v "%dl%RealtimeMonitoring" 2>nul|%find% "0x1">nul 2>&1)&&set "DefReal="
+(%rq% "HKLM\%smwd%">nul 2>&1)&&((%rq% "HKLM\%smwd%\%rtp%" /v "%dl%RealtimeMonitoring" 2>nul|%find% "0x1">nul 2>&1)&&set "DefReal="||set DefReal=1)||set "DefOn="
+(%rq% "HKLM\%spmwd%\%rtp%" /v "%dl%RealtimeMonitoring" 2>nul|%find% "0x1">nul 2>&1)&&set "DefReal="
 (%rq% "HKLM\%smwd%\Features" /v "TamperProtection">nul 2>&1)&&((%rq% "HKLM\%smwd%\Features" /v "TamperProtection" 2>nul|%find% "0x4">nul 2>&1)&&set "DefTamper="||set DefTamper=1)||set "DefTamper="
 (%rq% "HKLM\%smwd%" /v "VerifiedAndReputableTrustMode%el%d">nul 2>&1)&&((%rq% "HKLM\%smwd%" /v "VerifiedAndReputableTrustMode%el%d" 2>nul|%find% "0x0">nul 2>&1)&&set "DefSmart="||set DefSmart=1)||set "DefSmart="
 (%rq% "HKLM\%scc%\CI\Policy" /v "VerifiedAndReputablePolicyState" 2>nul|%find% "0x0">nul 2>&1)&&set "DefSmart="
@@ -3753,8 +4165,8 @@ del /f /q "%temp%\%AS%status.txt">nul 2>&1
 %ifdef% DefLsaLock (echo %lsa%%ONLOCK%) else (%ifdef% DefLsa (echo %lsa%%ON%) else (echo %lsa%%OFF%))
 %ifdef% DefCredLock (echo %cred%%ONLOCK%) else (%ifdef% DefCred (echo %cred%%ON%) else (echo %cred%%OFF%))
 set /a ASRCount=0
-for /f "tokens=1" %%i in ('%rq% "HKLM\%smwd%\%wd% Exploit Guard\ASR\Rules" 2^>nul ^| %find% "0x1"') do set /a ASRCount+=1
-if %ASRCount%==0 for /f "tokens=2*" %%a in ('%rq% "HKLM\%spmwd%\Policy Manager" /v ASRRules 2^>nul ^| %find% "ASRRules"') do set "ASRRules=%%b"
+for /f "tokens=1" %%i in ('%rq% "HKLM\%wdeg%\ASR\Rules" 2^>nul ^| %find% "0x1"') do set /a ASRCount+=1
+if %ASRCount%==0 for /f "tokens=2*" %%a in ('%rq% "HKLM\%spmp%" /v ASRRules 2^>nul ^| %find% "ASRRules"') do set "ASRRules=%%b"
 if %ASRCount% gtr 0 goto :DoneASR
 :LoopASR
 %ifNdef% ASRRules goto :DoneASR
@@ -3794,10 +4206,10 @@ set /a SSCount=0
 %ifNdef% DefSmart (%rq% "HKLM\%spm%\Windows\System" /v "%el%%ss%" 2>nul|%find% "0x0">nul 2>&1||(%rq% "HKLM\%smw%\%cv%\Explorer" /v "%ss%%el%d" 2>nul|%find% "Off">nul 2>&1||set /a SSCount+=1)) else set /a SSCount+=1
 (%rq% "HKLM\%spm%\Edge" /v "%ss%%el%d" 2>nul|%find% "0x0">nul 2>&1)||((%rq% "HKCU\%spm%\Edge" /v "%ss%%el%d" 2>nul|%find% "0x0">nul 2>&1)||(%rq% "HKCU\Software\Microsoft\Edge\%ss%%el%d" 2>nul|%find% "0x0">nul 2>&1||set /a SSCount+=1))
 %ifdef% DefSmart (set /a SSCount+=1&goto :SkipWTDS)
-%rq% "HKLM\%smw%\%cv%\WTDS">nul 2>&1||goto :SkipWTDS
+%rq% "HKLM\%wtds%">nul 2>&1||goto :SkipWTDS
 %msg% "[1;32mSystem analysis...[0m" "[1;32mАнализ системы...[0m"
 del /f /q "%temp%\%AS%WTDS.txt">nul 2>&1
-set runasti="%sys%:\windows\regedit.exe" /e "%temp%\%AS%WTDS.txt" "HKEY_LOCAL_MACHINE\%smw%\%cv%\WTDS"
+set runasti="%sys%:\windows\regedit.exe" /e "%temp%\%AS%WTDS.txt" "HKEY_LOCAL_MACHINE\%wtds%"
 call :TrustedRun || goto :CheckWTDSPolicy
 set /a CheckFileCount=0
 :CheckFileLoop
@@ -3816,17 +4228,17 @@ type "%temp%\%AS%WTDS.txt" 2>nul|%find% """Service%el%d""=dword:00000000">nul 2>
 del /f /q "%temp%\%AS%WTDS.txt">nul 2>&1
 :SkipWTDS
 (%rq% "HKLM\%spmwd%" /v "PUAProtection" 2>nul|%find% "0x0">nul 2>&1)||(%rq% "HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\%wd%" /v "PUAProtection" 2>nul|%find% "0x0">nul 2>&1||set /a SSCount+=1)
-(%rq% "HKCU\%smw%\%cv%\AppHost" /v "%el%WebContentEvaluation" 2>nul|%find% "0x0">nul 2>&1)||(%rq% "HKLM\%smw%\%cv%\AppHost" /v "%el%WebContentEvaluation" 2>nul|%find% "0x0">nul 2>&1||set /a SSCount+=1)
+(%rq% "HKCU\%ah%" /v "%el%WebContentEvaluation" 2>nul|%find% "0x0">nul 2>&1)||(%rq% "HKLM\%ah%" /v "%el%WebContentEvaluation" 2>nul|%find% "0x0">nul 2>&1||set /a SSCount+=1)
 if %SSCount% gtr 0 (echo %ssp%[[31m%SSCount%[0m^|5]) else (echo %ssp%[[1;32m0[0m^|5])
 %msg% "[1;32mSystem analysis...[0m" "[1;32mАнализ системы...[0m"
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "Get-AppXPackage -AllUsers *ChxApp*"|%find% "ChxApp" >nul 2>&1&&set ssUWP=1||set ssUWP=
+%psc% -c "Get-AppXPackage -AllUsers *ChxApp*"|%find% "ChxApp" >nul 2>&1&&set ssUWP=1||set ssUWP=
 chcp 65001 >nul 2>&1
 %ifdef% ssUWP call :CheckUWPState ChxApp ssUWP
 %ifdef% ssUWP (echo  %uwpsec% %ON%) else (echo  %uwpsec%%OFF%)
 set SaveZone=1
-(%rq% "HKCU\%smw%\%cv%\Policies\Attachments" /v "SaveZoneInformation" 2>nul|%find% "0x1">nul 2>&1)&&set "SaveZone="
-%ifdef% SaveZone for /f "tokens=*" %%a in ('%rq% "HKU" 2^>nul ^| %findstr% /R /C:"S-1-5-21-" /C:"S-1-12-1-" ^| %findstr% /V "_Classes"') do ((%rq% "%%a\%smw%\%cv%\Policies\Attachments" /v "SaveZoneInformation" 2>nul|%find% "0x1">nul 2>&1)&&set "SaveZone=")
+(%rq% "HKCU\%att%" /v "SaveZoneInformation" 2>nul|%find% "0x1">nul 2>&1)&&set "SaveZone="
+%ifdef% SaveZone for /f "tokens=*" %%a in ('%rq% "HKU" 2^>nul ^| %findstr% /R /C:"S-1-5-21-" /C:"S-1-12-1-" ^| %findstr% /V "_Classes"') do ((%rq% "%%a\%att%" /v "SaveZoneInformation" 2>nul|%find% "0x1">nul 2>&1)&&set "SaveZone=")
 %ifdef% SaveZone (echo  %ssd% %ON%) else (echo  %ssd%%OFF%)   
 %sc% query SecurityHealthService|%find% "RUNNING">nul 2>&1&&set "wsecon=1"||set "wsecon="
 %ifdef% wsecon (echo %wsec%%ON%) else (echo %wsec%%OFF%)
@@ -3839,7 +4251,7 @@ echo %serv%%summary_wsec%
 %ifdef% colored_wsec_list echo  %colored_wsec_list%
 %msg% "[1;32mSystem analysis...[0m" "[1;32mАнализ системы...[0m"
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "Get-AppXPackage -AllUsers *SecHealth*"|%find% "SecHealth" >nul 2>&1&&set wsecUWP=1||set wsecUWP=
+%psc% -c "Get-AppXPackage -AllUsers *SecHealth*"|%find% "SecHealth" >nul 2>&1&&set wsecUWP=1||set wsecUWP=
 chcp 65001 >nul 2>&1
 %ifdef% wsecUWP call :CheckUWPState sechealth wsecUWP
 %ifdef% wsecUWP (echo  %uwpsec%%ON%) else (echo  %uwpsec%%OFF%)
@@ -3857,9 +4269,9 @@ for /f "tokens=2*" %%a in ('%rq% "HKLM\%smw%\%cv%\Policies\Explorer" /v "Setting
 set "_spv="
 %rq% "HKLM\%smw%\%cv%\Run" /v "SecurityHealth">nul 2>&1&&set "wsectray=1"||set "wsectray="
 call :isProcess "SecurityHealthSystray.exe"&&set "wsectray=1"
-(%rq% "HKLM\%spmwd% Security Center\Systray" /v "HideSystray" 2>nul|%find% "0x1">nul 2>&1)&&set "wsectray="
-(%rq% "HKCU\%smw%\%cv%\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance" /v "%el%d" 2>nul|%find% "0x0">nul 2>&1)&&set "wsecnoti="||set "wsecnoti=1"
-(%rq% "HKLM\%spmwd% Security Center\Notifications" /v "%dl%Notifications" 2>nul|%find% "0x1">nul 2>&1)&&set "wsecnoti="
+(%rq% "HKLM\%wsc%\Systray" /v "HideSystray" 2>nul|%find% "0x1">nul 2>&1)&&set "wsectray="
+(%rq% "HKCU\%ntf%" /v "%el%d" 2>nul|%find% "0x0">nul 2>&1)&&set "wsecnoti="||set "wsecnoti=1"
+(%rq% "HKLM\%wsc%\Notifications" /v "%dl%Notifications" 2>nul|%find% "0x1">nul 2>&1)&&set "wsecnoti="
 %ifdef% wsecui (echo  %hid%%ON%) else (echo  %hid%%OFF%)
 %ifdef% wsectray (echo  %tray%%ON%) else (echo  %tray%%OFF%)
 %ifdef% wsecnoti (echo  %noti%%ON%) else (echo  %noti%%OFF%)
@@ -3877,7 +4289,8 @@ cls
 %msg% " [1;36m%WindowsVersion% %WindowsBuild%[0m [34m[script %asv%][0m [4;1;30many key to return[0m" " [1;36m%WindowsVersion% %WindowsBuild%[0m [34m[script %asv%][0m [4;1;30mлюбая клавиша назад[0m"
 %ifdef% ActiveAV (echo %av%[36m%ActiveAV%[0m) else (%ifdef% FiltersAV (echo %avfilt%%FiltersAV%) else (echo %noav%))
 echo %secmsg%%info%
-%ifdef% DefExist  (%ifdef% DefRun (%ifdef% DefOn (echo %defend%%ON%) else (echo %defend%%OFFRUN%)) else (echo %defend%%OFF%)) else (echo %defend%%DEL%)
+%ifdef% DefMode (set "DefModeStr= [1;30m%DefMode%[0m") else (set "DefModeStr=")
+%ifdef% DefExist  (%ifdef% DefRun (%ifdef% DefOn (echo %defend%%ON%%DefModeStr%) else (echo %defend%%OFFRUN%)) else (echo %defend%%OFF%)) else (echo %defend%%DEL%)
 %ifdef% DefOn (%ifdef% DefReal   (echo %realtime%%ON%) else (echo %realtime%%OFF%)) else (%ifdef% DefReal   (echo [1;30m%realtime%ON[0m) else (echo [1;30m%realtime%OFF[0m))
 %ifdef% DefOn (%ifdef% DefTamper (echo %tamper%%ON%) else (echo %tamper%%OFF%)) else (%ifdef% DefTamper (echo [1;30m%tamper%ON[0m) else (echo [1;30m%tamper%OFF[0m))
 %ifdef% DefSmart  (echo %smart%%ON%) else (echo %smart%%OFF%)
@@ -3926,13 +4339,13 @@ for %%s in (vmcompute vmms) do ((%rq% "HKLM\%scs%\%%s" /v "Start" 2>nul|%find% "
 %ifdef% hypervbcd set "hyperv=1"
 %ifdef% hypervfeat set "hyperv=1"
 %ifdef% hypervrun set "hyperv=1"
-(%rq% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBSreg=1
+(%rq% "HKLM\%hvci%" /v "%el%d" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBSreg=1
 (%rq% "HKLM\%sccd%" /v "%el%VirtualizationBasedSecurity" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBSreg=1
 (%rq% "HKLM\%spm%\Windows\DeviceGuard" /v "%el%VirtualizationBasedSecurity" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBSreg=1
 (%rq% "HKLM\%spm%\Windows\DeviceGuard" /v "HypervisorEnforcedCodeIntegrity" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBSreg=1
 %ifdef% DefVBSreg set DefVBS=1
 %ifdef% DefVBSps  set DefVBS=1
-(%rq% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "Locked" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBSLock=1
+(%rq% "HKLM\%hvci%" /v "Locked" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBSLock=1
 (%rq% "HKLM\%sccd%" /v "Locked" 2>nul|%find% "0x1">nul 2>&1)&&set DefVBSLock=1
 %ifNdef% DefVBSLock %ifNdef% DefVBSreg %ifdef% DefVBSps (
 	%ifdef% hyperv (
@@ -3954,7 +4367,7 @@ for %%s in (vmcompute vmms) do ((%rq% "HKLM\%scs%\%%s" /v "Start" 2>nul|%find% "
 	(%rq% "HKLM\%scc%\Lsa" /v "LsaCfgFlags" 2>nul|%find% "0x1">nul 2>&1)&&set DefCredLock=1
 	(%rq% "HKLM\%spm%\Windows\DeviceGuard" /v "LsaCfgFlags" 2>nul|%find% "0x1">nul 2>&1)&&set DefCredLock=1
 	(%rq% "HKLM\%sccd%" /v "Locked" 2>nul|%find% "0x1">nul 2>&1)&&set DefCredLock=1
-	(%rq% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /v "Locked" 2>nul|%find% "0x1">nul 2>&1)&&set DefCredLock=1
+	(%rq% "HKLM\%hvci%" /v "Locked" 2>nul|%find% "0x1">nul 2>&1)&&set DefCredLock=1
 )
 exit /b
 
@@ -3973,11 +4386,11 @@ exit /b
 
 :CheckSingleUWP
 set "pkgActive=1"
-%rq% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\Deprovisioned\%UwpName%">nul 2>&1&&set "pkgActive="
-%rq% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\EndOfLife\S-1-5-18\%UwpName%">nul 2>&1&&set "pkgActive="
-%ifdef% pkgActive for /f "tokens=*" %%u in ('%rq% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore" ^| %findstr% /R /C:"S-1-5-21-" /C:"S-1-12-1-"') do (
-	%rq% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\EndOfLife\%%~nxu\%UwpName%">nul 2>&1&&set "pkgActive="
-	%rq% "HKLM\%smw%\%cv%\Appx\AppxAllUserStore\Deleted\EndOfLife\%%~nxu\%UwpName%">nul 2>&1&&set "pkgActive="
+%rq% "HKLM\%appx%\Deprovisioned\%UwpName%">nul 2>&1&&set "pkgActive="
+%rq% "HKLM\%appx%\EndOfLife\S-1-5-18\%UwpName%">nul 2>&1&&set "pkgActive="
+%ifdef% pkgActive for /f "tokens=*" %%u in ('%rq% "HKLM\%appx%" ^| %findstr% /R /C:"S-1-5-21-" /C:"S-1-12-1-"') do (
+	%rq% "HKLM\%appx%\EndOfLife\%%~nxu\%UwpName%">nul 2>&1&&set "pkgActive="
+	%rq% "HKLM\%appx%\Deleted\EndOfLife\%%~nxu\%UwpName%">nul 2>&1&&set "pkgActive="
 )
 %ifdef% pkgActive set "UwpActive=1"
 exit /b
@@ -4113,7 +4526,7 @@ if "%~1"=="ALLHV" %bcdedit% /set hypervisorlaunchtype off >nul 2>&1
 %rd% "HKLM\%sccd%" /v "%el%VirtualizationBasedSecurity" /f>nul 2>&1
 %rd% "HKLM\%sccd%" /v "RequirePlatformSecurityFeatures" /f>nul 2>&1
 %rd% "HKLM\%sccd%" /v "Locked" /f>nul 2>&1
-%rd% "HKLM\%sccd%\Scenarios\HypervisorEnforcedCodeIntegrity" /f>nul 2>&1
+%rd% "HKLM\%hvci%" /f>nul 2>&1
 %rd% "HKLM\%sccd%\Capabilities" /f>nul 2>&1
 %rd% "HKLM\%scc%\Lsa" /v "LsaCfgFlags" /f>nul 2>&1
 %rd% "HKLM\%scc%\Lsa" /v "RunAsPPL" /f>nul 2>&1
@@ -4152,32 +4565,32 @@ exit /b
 :ResetPlatform
 set "NewPlatform="
 %ifdef% TryBypassTamper set ResetPlatform=1
-if exist "%ProgramData%\Microsoft\%wd%\Platform" for /d %%D in ("%ProgramData%\Microsoft\%wd%\Platform\*") do (if exist "%%D\MpCmdRun.exe" set NewPlatform=%%D)
+if exist "%pdwd%" for /d %%D in ("%pdwd%\*") do (if exist "%%D\MpCmdRun.exe" set NewPlatform=%%D)
 for /f %%A in ("%build%") do if %%A geq 22000 (%ifdef% ResetPlatform %ifdef% NewPlatform (
 	%ifNdef% DefTamper (%msg% "Reseting %df%er Platform..." "Сброс платформы Защитника...") else (%msg% "Reseting %df%er Platform [maybe slowly]..." "Сброс платформы Защитника [может быть медленно]...")
-	if exist "%sys%:\Program Files\%wd%\MpCmdRun.exe" ("%sys%:\Program Files\%wd%\MpCmdRun.exe" -ResetPlatform>nul 2>&1)
+	if exist "%pfwd%\MpCmdRun.exe" ("%pfwd%\MpCmdRun.exe" -ResetPlatform>nul 2>&1)
 ))
 exit /b
 
 :StopInstances
 %msg% "Terminating processes and stopping services..." "Завершение процессов и остановка служб..."
 %ifdef% NotDisableSecHealth (
-	set "procs='MsMpEng.exe','MsMpEngCP.exe','NisSrv.exe','smartscreen.exe','MsSense.exe','MpCmdRun.exe','Mp%df%erCoreService.exe'"
+	set "procs='MsMpEng.exe','MsMpEngCP.exe','NisSrv.exe','smartscreen.exe','CHXSmartScreen.exe','MsSense.exe','SenseCncProxy.exe','MpCmdRun.exe','Mp%df%erCoreService.exe','%df%erAiPlatformHost.exe','%df%erAgentScan.exe','%df%erSessionHelper.exe','MdOdrMcpFilter.exe'"
 	) else (
-	set "procs='SecurityHealthService.exe','SecurityHealthHost.exe','SecHealthUI.exe','SecurityHealthSystray.exe','MsMpEng.exe','MsMpEngCP.exe','NisSrv.exe','smartscreen.exe','MsSense.exe','MpCmdRun.exe','Mp%df%erCoreService.exe'"
+	set "procs='SecurityHealthService.exe','SecurityHealthHost.exe','SecHealthUI.exe','SecurityHealthSystray.exe','SecurityHealthSetup.exe','MsMpEng.exe','MsMpEngCP.exe','NisSrv.exe','smartscreen.exe','CHXSmartScreen.exe','MsSense.exe','SenseCncProxy.exe','MpCmdRun.exe','Mp%df%erCoreService.exe','%df%erAiPlatformHost.exe','%df%erAgentScan.exe','%df%erSessionHelper.exe','MdOdrMcpFilter.exe'"
 )
 %ifdef% NotDisableSecHealth (
-	set "servs='Win%df%','MDCoreSvc','MsSecCore','WdNisSvc','Sense','webthreatdefsvc','webthreatdefusersvc','WdNisDrv','WdAiNisDrv','WdDevFlt','WdFilter','WdBoot','MsSecWfp','MsSecFlt','wtd','wesp','wespelam','KslD'"
+	set "servs='Win%df%','MDCoreSvc','MsSecCore','WdNisSvc','Sense','webthreatdefsvc','webthreatdefusersvc','WdNisDrv','WdAiNisDrv','WdDevFlt','WdFilter','WdBoot','MsSecWfp','MsSecFlt','wtd','wesp','wespelam','KslD','MpKslDrv'"
 	) else (
 	%ifNdef% NotDisableWscsvc (
-		set "servs='SecurityHealthService','Win%df%','MDCoreSvc','MsSecCore','WdNisSvc','Sense','SgrmBroker','webthreatdefsvc','webthreatdefusersvc','WdNisDrv','WdAiNisDrv','WdDevFlt','WdFilter','WdBoot','SgrmAgent','MsSecWfp','MsSecFlt','wtd','wesp','wespelam','KslD','wscsvc'"
+		set "servs='SecurityHealthService','Win%df%','MDCoreSvc','MsSecCore','WdNisSvc','Sense','SgrmBroker','webthreatdefsvc','webthreatdefusersvc','WdNisDrv','WdAiNisDrv','WdDevFlt','WdFilter','WdBoot','SgrmAgent','MsSecWfp','MsSecFlt','wtd','wesp','wespelam','KslD','MpKslDrv','wscsvc'"
 	) else (
-		set "servs='SecurityHealthService','Win%df%','MDCoreSvc','MsSecCore','WdNisSvc','Sense','SgrmBroker','webthreatdefsvc','webthreatdefusersvc','WdNisDrv','WdAiNisDrv','WdDevFlt','WdFilter','WdBoot','SgrmAgent','MsSecWfp','MsSecFlt','wtd','wesp','wespelam','KslD'"
+		set "servs='SecurityHealthService','Win%df%','MDCoreSvc','MsSecCore','WdNisSvc','Sense','SgrmBroker','webthreatdefsvc','webthreatdefusersvc','WdNisDrv','WdAiNisDrv','WdDevFlt','WdFilter','WdBoot','SgrmAgent','MsSecWfp','MsSecFlt','wtd','wesp','wespelam','KslD','MpKslDrv'"
 	)
 )
 %ifdef% DisableAppLocker set "servs=%servs%,'AppID','AppIDSvc','applockerfltr'"
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "$p = @(%procs%); $s = @(%servs%); $fP = \"Name='\" + ($p -join \"' OR Name='\") + \"'\"; $fS = \"Name='\" + ($s -join \"' OR Name='\") + \"' OR Name LIKE 'webthreatdefusersvc\"+[char]37+\"'\"; for ($i=0; $i -lt 2; $i++) { foreach ($proc in gwmi Win32_Process -Filter $fP) { $proc.Terminate() }; foreach ($srv in gwmi Win32_Service -Filter $fS) { $srv.StopService() } }">nul 2>&1
+%psc% -c "$p = @(%procs%); $s = @(%servs%); $fP = \"Name='\" + ($p -join \"' OR Name='\") + \"'\"; $fS = \"Name='\" + ($s -join \"' OR Name='\") + \"' OR Name LIKE 'webthreatdefusersvc\"+[char]37+\"' OR Name LIKE 'MpKsl\"+[char]37+\"'\"; for ($i=0; $i -lt 2; $i++) { Get-CimInstance Win32_Process -Filter $fP -EA 0 | Invoke-CimMethod -MethodName Terminate -EA 0 | Out-Null; Get-CimInstance Win32_Service -Filter $fS -EA 0 | Invoke-CimMethod -MethodName StopService -EA 0 | Out-Null }">nul 2>&1
 chcp 65001 >nul 2>&1
 exit /b
 
@@ -4189,7 +4602,7 @@ exit /b
 :SetMpPreference
 %msg% "Stopping protections..." "Остановка защит..."
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "Set-MpPreference -DisableRealtimeMonitoring $true">nul 2>&1
+%psc% -c "Set-MpPreference -DisableRealtimeMonitoring $true">nul 2>&1
 chcp 65001 >nul 2>&1
 exit /b
 
@@ -4202,7 +4615,7 @@ set "FiltersAV="&for /f "skip=2 tokens=1,2,3" %%a in ('%fltmc%') do if "%%b" neq
 %msg% "The settings window will open and close automatically. Wait..." "Окно настроек откроется и закроется самостоятельно. Ожидайте..."
 del /f /q "%sys%:\%ASN%off.ps1">nul 2>&1
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -c "$null|Out-File -FilePath '%sys%:\%ASN%off.ps1' -Encoding UTF8">nul 2>&1
+%psc% -c "$null|Out-File -FilePath '%sys%:\%ASN%off.ps1' -Encoding UTF8">nul 2>&1
 chcp 65001 >nul 2>&1
 echo Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing >>"%sys%:\%ASN%off.ps1"
 echo Add-Type ^@^" >>"%sys%:\%ASN%off.ps1"
@@ -4245,7 +4658,7 @@ echo if (-not (Backup)) { exit 1 }; $bt = FindToggle -Root $root -Last $true; if
 echo try { $tp = $bt.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern); $isOn = ($tp.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On); if ($isOn) { if (-not $bt.Current.IsEnabled) { exit 1 }; $tp.Toggle(); Start-Sleep -Milliseconds 500; [System.Windows.Forms.Application]::DoEvents(); $sok = WaitLoop -Cond { try { $tState = $bt.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState; if ($tState -eq [System.Windows.Automation.ToggleState]::Off) { return $true }; $hwnd2 = [IntPtr]$root.Current.NativeWindowHandle; if ($hwnd2 -ne [IntPtr]::Zero) { $fr = [System.Windows.Automation.AutomationElement]::FromHandle($hwnd2); $ft = FindToggle -Root $fr -Last $true; if ($ft -ne $null -and $ft.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq [System.Windows.Automation.ToggleState]::Off) { return $true } } } catch {} return $false } -Timeout 10000; if (-not $sok) { exit 1 } } } catch { exit 1 } finally { $null = Restore } >>"%sys%:\%ASN%off.ps1"
 echo if (-not $wasAlreadyOpen) { try { $hwnd = [IntPtr]$root.Current.NativeWindowHandle; if (-not [WinAPI]::IsWindow($hwnd)) { $hwnd = [IntPtr]::Zero } } catch { $hwnd = [IntPtr]::Zero }; if ($hwnd -ne [IntPtr]::Zero) { $null = [WinAPI]::SetForegroundWindow($hwnd); Start-Sleep -Milliseconds 100; $null = [WinAPI]::SendMessage($hwnd, [WinAPI]::WM_SYSCOMMAND, [IntPtr][WinAPI]::SC_CLOSE, [IntPtr]::Zero) } }; exit 0 } finally { if ($script:UacBackedUp) { $null = Restore }; HideOverlay } >>"%sys%:\%ASN%off.ps1"
 chcp 437 >nul 2>&1
-%powershell% -MTA -NoP -NoL -NonI -EP Bypass -f "%sys%:\%ASN%off.ps1"
+%psc% -f "%sys%:\%ASN%off.ps1"
 set "tpErr=%errorlevel%"
 chcp 65001 >nul 2>&1
 del /f /q "%sys%:\%ASN%off.ps1">nul 2>&1
@@ -4291,44 +4704,3 @@ exit /b
 :Url
 start "" "https://github.com/lz57005/AchillesScript"
 exit /b
-
-::                              --------+*                                  
-::                       --------+##*=--+##*=+++**+**                       
-::               ---------++=---+@@@@%=+@@@@#=+%%%*++++******               
-::         -------------=#@@@%==%@@@@@=#@@@@#+@@@@@*+++++++++++****         
-::      ---------+##*=--*@@@@@*-*@@@@*-=#@@#=*@@@@@*+++++++++++++++***      
-::     --------+@@@@@@%=*@@@@@*--=+++*#%%%%#+=%@@#=+++++++++++++++++*+*     
-::     -------=%@@@@@@@%*@@@@@=-+%@@@@@@@@@@@@%+---++++++++++++++++++**     
-::    --------+@@@@@@@@@#=*#++%@@@@@@@@@@@@@@@@@#--=++++++++++++++++++**    
-::    --------+%@@@@@@@@#--*@@@@@@@@@@@@@@@@@@@@@%=+++++++++++++++++++**    
-::    ---------*@@@@@@@@*+%@@@@@@@@@@@@@@@@@@@@@@@%++++++++++++++++++**#    
-::    ----------#@@@@@@#*@@@@@@@@@@@@@@@@@@@@@@@@@@*+++++++++++++++++**#    
-::    ------------+##=-*@@@@@@@@@@@@%:. .#@@@@@@@@@#+++++++++++++++++**%    
-::    ----------------=@@@@@@@@@@@@@+.  .+@@@@@@@@@%+++++++++++++++++*#%    
-::    ----------------*@@@@@@@@@@@@@+.  .+@@@@@@@@@%++++++++++++++++**%%    
-::    ----------------#@@@@@@#-=%@@@+.  .+@@@%=-#@@%++++++++++++++++*#%%    
-::    ----------------+@@@@#:.  :#@@+.  .+@@#:   .#%+++++++++++++++**%%%    
-::    ----------------=%@@+.  ..=@@@+.  .+@@@=..  .-+++++++++++++++*%%%%    
-::    -----------------+%*.   .#@@@@+.  .+@@@@#.   .-+++++++++++++*#%%%%    
-::    ------------------=-.   #@@@@@@+--+@@@@@@#   .:++++++++++++*#%%%%%    
-::    -------------------.   :@@@@@@@@@@@@@@@@@@:   .=+++++++++*#%%%%%%%    
-::     -----------------:.   :@@@@@@@@@@@@@@@@@@:   .=+++++++**#%%%%%%%%    
-::     ------------------.   .%@@@@@@@@@@@@@@@@@.   :=+++++**#%%%%%%%%%     
-::     ------------------:.   -@@@@@@@@@@@@@@@@-   .-+++++*#%%%%%%%%%%%     
-::     ----------------=++:.  .:#@@@@@@@@@@@@#-.  .:++++*#%%%%%%%%%%%%%     
-::      --------------+++++:.   .:*%@@@@@@@*-.   .:++**#%%%%%%%%%%%%%%      
-::       -----------++++++++=.     ..::::..     .#%**#%%%%%%%%%%%%%%%       
-::       ----------+++++++++++=:.            .-#@@@#%%%%%%%%%%%%%%%%%       
-::        --------+++++++++++++++**=:.....-*%@@@@@@%%%%%%%%%%%%%%%%%        
-::          ------+++++++++++++++*@@@@@@@@@@@@@@@@@%%%%%%%%%%%%%%%%         
-::           ----=+++++++++++++++#@@@@@@@@@@@@@@@@@%%%%%%%%%%%%%%%          
-::            ---=++++++++++++++*%@@@@@@@@@@@@@@@@@%%%%%%%%%%%%%            
-::             ---+++++++++++++*#@@@@@@@@@@@@@@@@@@%%%%%%%%%%%%             
-::               --+++++++++++**@@@@@@@@@@@@@@@@@@@%%%%%%%%%%               
-::                 -++++++++++*%@@@@@@@@@@@@@@@@@@@%%%%%%%%                 
-::                   +**++++++*@@@@@@@@@@@@@@@@@@@%%%%%%%                   
-::                     **+*+++*@@@@@@@@@@@@@@@@@@@%%%%%                     
-::                      ***+**%@@@@@@@@@@@@@@@@@%%%%                        
-::                          *+**%@@@@@@@@@@@@@@%%%                          
-::                             **#@@@@@@@@@@@@%                             
-::                                  @@@@@@
